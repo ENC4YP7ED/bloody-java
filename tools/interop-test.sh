@@ -9,7 +9,8 @@ trap 'rm -rf -- "$work"' EXIT
 cd "$work"
 unset JDK_JAVA_OPTIONS _JAVA_OPTIONS JAVA_TOOL_OPTIONS JDK_ALTERNATE_VM BLOODY_JAVA_STATS BLOODY_JAVA_COMPONENTS CLASSPATH
 if (($# == 0)); then set -- 8 11 16 21 25; fi
-home=$("$launcher" "$1" --home)
+oldest=$(printf '%s\n' "$@" | sort -n | head -n 1)
+home=$("$launcher" "$oldest" --home)
 "$home/bin/javac" -J-XX:ActiveProcessorCount=2 -h . -d . "$root/tests/jni/NativeRoots.java"
 gcc -std=gnu11 -Wall -Wextra -Werror -O2 -shared -fPIC -I. -I"$home/include" -I"$home/include/linux" \
     "$root/tests/jni/roots.c" -o "$work/libroots.so"

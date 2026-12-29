@@ -1,6 +1,7 @@
 """Small integration checks for failed or interrupted builds."""
 from pathlib import Path
 import os
+import json
 import signal
 import subprocess
 import sys
@@ -15,6 +16,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 import publish
 import verify
 import integrity
+import report
+from integrate import PINS
 
 
 class BuildSafety(unittest.TestCase):
@@ -89,6 +92,23 @@ class BuildSafety(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "Copy mismatch"):
                     publish.publish(25, source, root)
             self.assertEqual(list(root.iterdir()), [source])
+
+    def test_report_does_not_replace_previous_result_on_drift(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            image = root / "jdk-25"
+            jvm = image / "lib/server/libjvm.so"
+            jvm.parent.mkdir(parents=True)
+            jvm.write_bytes(b"changed")
+            receipt = {"version": 25, "openjdk_commit": PINS[25], "libjvm_sha256": "0"*64}
+            (image / "bloody.json").write_text(json.dumps(receipt))
+            log = root / "memory.json"
+            log.write_text(json.dumps([receipt]))
+            destination = root / "report.json"
+            destination.write_text("unchanged")
+            with self.assertRaisesRegex(RuntimeError, "changed during verification"):
+                report.seal(log, root, destination, False)
+            self.assertEqual(destination.read_text(), "unchanged")
 
     def test_interrupted_guard_terminates_process_group(self):
         # Exercise the actual guard without requiring a hardware sensor.

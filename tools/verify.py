@@ -242,7 +242,8 @@ def main():
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
     versions = args.versions or VERSIONS
-    if any(v not in VERSIONS for v in versions) or (args.image and len(versions) != 1):
+    if (len(set(versions)) != len(versions) or any(v not in VERSIONS for v in versions)
+            or (args.image and len(versions) != 1)):
         parser.error("Choose 8, 11, 16, 21 or 25. --image requires one release.")
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     reports = []
