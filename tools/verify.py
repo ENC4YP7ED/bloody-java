@@ -105,10 +105,15 @@ def verify(version, home, scratch):
         require(check in text, f"Missing {check}: " + text[-1200:])
         return parse(text), text
 
-    for mode, flags in (("interpreter", ["-Xint"]), ("jit", ["-Xbatch", "-XX:CompileThreshold=100"])):
+    compiled = ["-Xbatch", "-XX:CompileThreshold=100", "-XX:+PrintCompilation"]
+    for mode, flags in (("interpreter", ["-Xint"]), ("jit", compiled),
+                        ("c1", compiled + ["-XX:TieredStopAtLevel=1"]),
+                        ("c2", compiled + ["-XX:-TieredCompilation"])):
         reads = []
         for count in (50000, 150000):
-            stats, _ = run("PASS count", "-Xms128m", "-Xmx128m", "-Xmn80m", *flags, "-jar", jar, count)
+            stats, text = run("PASS count", "-Xms128m", "-Xmx128m", "-Xmn80m", *flags, "-jar", jar, count)
+            if mode != "interpreter":
+                require("AllocationCount::main" in text, f"{mode} allocation loop was not compiled")
             require(stats["pressure"][0] == 0, "Count probe must run without a collection")
             reads.append(stats["concurrent"])
         delta = [b - a for a, b in zip(*reads)]
@@ -172,10 +177,13 @@ def verify(version, home, scratch):
     sizes = re.search(r"initial=(\d+) peak=(\d+) end=(\d+)", text)
     receipt["committed_heap"] = dict(zip(("initial", "peak", "end"), map(int, sizes.groups())))
     receipt["size_decisions"] = {name: stats[name][0] for name in ("young", "old")}
+    run("PASS reference queues", "-Xint", *gc, "ReferenceLifetimes")
+    receipt["reference_queues"] = True
     for kind in ("heap", "direct"):
         run("PASS recovery " + kind, "-Xms16m", "-Xmx24m", "-XX:MaxDirectMemorySize=8m",
             "Exhaustion", kind)
         receipt[kind + "_recovery"] = True
+    receipt["soft_cache_cleared"] = True
     if version >= 21:
         stats, _ = run("PASS virtual stacks 256", *gc, "VirtualStacks")
         require(stats["move"][0] and stats["trace"][0], "Virtual stacks never moved through GC")

@@ -1,0 +1,77 @@
+# Bloody Java
+
+Five complete OpenJDKs with a memory manager written in [Blood](https://github.com/anomalyco/blood). Existing Java classes and JARs run unchanged. The memory code is linked into each JDK, so launching its `bin/java` directly works too.
+
+| Selector | OpenJDK release |
+| --- | --- |
+| `8` | 8u514 b01 |
+| `11` | 11.0.33.1+1 |
+| `16` | 16.0.2+7 |
+| `21` | 21.0.13.1+2 |
+| `25` | 25.0.5.1+2 |
+
+The binaries target **Linux x86-64**. The build host runs Ubuntu 26.04 with glibc 2.43. These builds reference glibc symbols up to 2.38. Compatibility with other distributions is untested.
+
+## Run
+
+Extract the Linux archive and enter its `bloody-java` directory. For a source checkout, [build the JDKs](#build-from-source) first.
+
+```bash
+./bloody-java --list
+./bloody-java --stats 8 --demo
+./bloody-java 21 -Xmx2g -jar app.jar
+./bloody-java 11 --tool javac Main.java
+./bloody-java 11 Main
+```
+
+Java 25 is the default. The demo cycles through 64 MiB of arrays on a 32 MiB heap and checks the surviving data and a direct buffer. Every version should print checksum **66649344**. No separate Blood installation, Java agent, preload library or network connection is needed to run the kit.
+
+For an IDE, use the directory printed by `./bloody-java 16 --home` as the JDK home. For a launcher that asks for an executable, use `bin/java` inside that directory. A shell example follows.
+
+```bash
+JAVA_HOME="$(./bloody-java 16 --home)"
+"$JAVA_HOME/bin/java" -version
+```
+
+Set `BLOODY_JAVA_ROOT` to an alternate directory containing `jdk-8`, `jdk-11`, etc. The launcher leaves the system Java selection unchanged.
+
+## What Blood handles
+
+- Placement of ordinary Java objects and arrays in the serial heap, including atomic allocation under contention and clearing new storage.
+- Collection work queues, survivor selection, promotion thresholds, compaction destinations, object relocation, generation sizing and the actions taken after an allocation fails.
+- Direct calls from HotSpot and the shipped JDK binaries to the [wrapped native allocation and page APIs](native/wrap.txt). This includes direct buffers, native reallocation and NIO file mappings.
+
+**The boundary matters.** HotSpot still supplies Serial GC's safepoints, root discovery, object layouts, barriers, reference processing and pointer repairs. The native adapter uses libc and the kernel for the underlying storage, copies and page operations. Private allocations inside external JNI libraries, the dynamic loader, libc internals and unrelated processes stay outside Blood's control. The JIT can eliminate allocations entirely.
+
+The builds use **Serial GC with thread-local allocation buffers disabled** so materialized heap allocations reach Blood. Remove competing collector flags and `-XX:+UseTLAB` from existing launch profiles. Full collections stop application threads. Allocation-heavy or multithreaded workloads can be slower. This is an experimental runtime, with no TCK certification or performance guarantee.
+
+## Observe and verify
+
+`--stats` emits one `BLOODY_JAVA` line on normal VM exit. `--stats=all` adds per-library and launcher reports. The counters are off by default. For direct invocation, set `BLOODY_JAVA_STATS=1` and optionally `BLOODY_JAVA_COMPONENTS=1`. See the [implementation and counter guide](docs/memory.md) for units and interpretation.
+
+```bash
+./check
+./check --report results.json 8 21
+./check --direct --report disk-verified.json
+```
+
+The check suite requires Python 3.12+, GCC, Bash and GNU core utilities. It verifies the file inventory, archive CRCs, module images, launcher behavior, interpreter and JIT allocation counts, JNI references, class unloading, concurrent heap pressure, compaction, heap resizing, native buffers and recovery from heap and direct-memory exhaustion. It also exercises virtual threads on 21 and 25 and foreign arenas and compact headers on 25. The optional `--direct` pass requires a filesystem that supports Linux direct I/O. It independently compares disk reads with SHA-256 manifests.
+
+## Build from source
+
+The build uses [pinned OpenJDK tags and revisions](versions.lock) and Blood 0.0.23. It requires a Linux x86-64 toolchain with Python 3.12+, GCC/G++, GNU make, binutils, Git, Bash, Autoconf, zip, unzip, CUPS headers including raster support, FreeType, fontconfig, ALSA and the X11 development headers. The [OpenJDK build guide](https://openjdk.org/groups/build/doc/building.html) covers the platform packages.
+
+```bash
+./build --fetch-tools 21
+./build --fetch-tools 8 11 16 25
+```
+
+Running `./build --fetch-tools` without selectors builds all five in sequence. Git retrieves the upstream source. The optional tool fetch uses curl for missing [size- and SHA-256-pinned toolchains](toolchains.lock) and the configured Ubuntu package repositories for missing CUPS headers. All downloads and extracted tools stay in private scratch space. There is no system package installation.
+
+To provide tools locally, set `BLOOD` to a Blood 0.0.23 executable, `BOOT_JDK_8`, `BOOT_JDK_11`, `BOOT_JDK_16`, `BOOT_JDK_21` or `BOOT_JDK_25` to the corresponding bootstrap JDK home, and `CUPS_ROOT` to the prefix containing `include/cups`. Omit `--fetch-tools`. The build still needs access to the pinned source repositories.
+
+Use `--work` for a scratch directory without spaces, `--jobs` for compile parallelism (default 2) and `--output` for a fresh image directory. Existing images are refused. Budget at least 18 GiB of free build space. On moon the build uses the mounted sdb data drive, requires 125 GiB free before starting and reserves 110 GiB while compiling. Elsewhere the defaults are `build-work` and `dist`. Each release uses a private checkout and is published only after relocation and verification.
+
+A clean Git checkout can generate the binary and source archives with `python3 tools/bundle.py --output /path/to/empty-directory`. The JDKs include their upstream license and notice files. Source revisions and the adapter are included for rebuilding. Keep the corresponding upstream sources and license obligations in view before redistributing modified JDKs.
+
+Olivia
