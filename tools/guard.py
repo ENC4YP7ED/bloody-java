@@ -16,6 +16,19 @@ def sensors():
             yield path.with_name(path.name.replace("_label", "_input"))
 
 
+def pause_at(inputs):
+    # A package can report a recommended maximum well below its emergency
+    # shutdown temperature. Treat it as a ceiling for our own build jobs.
+    limit = 86
+    for path in inputs:
+        maximum = path.with_name(path.name.removesuffix("_input") + "_max")
+        if maximum.is_file():
+            value = int(maximum.read_text())
+            if value > 0:
+                limit = min(limit, value / 1000)
+    return limit
+
+
 def supervise(command, volume, reserve, timeout, sensors):
     def temperature():
         return max((int(p.read_text()) / 1000 for p in sensors), default=0)
@@ -38,8 +51,9 @@ def supervise(command, volume, reserve, timeout, sensors):
     for sig in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
         signal.signal(sig, stop)
     started = time.monotonic()
+    ceiling = pause_at(sensors)
     check()
-    while temperature() >= 84:
+    while temperature() >= ceiling - 2:
         time.sleep(2)
         check()
     proc = subprocess.Popen(["nice", "-n", "19", *command], start_new_session=True)
@@ -52,17 +66,18 @@ def supervise(command, volume, reserve, timeout, sensors):
             value = temperature()
             peak = max(value, peak)
             elapsed = time.monotonic() - started
-            if value >= 86 and not paused:
+            if value >= ceiling and not paused:
                 send(signal.SIGSTOP)
                 paused = True
-            if value < 76 and paused:
+            if value < ceiling - 10 and paused:
                 send(signal.SIGCONT)
                 paused = False
             if elapsed - last >= 60:
                 last = elapsed
-                print(f"[build] {elapsed:.0f}s  package {value:g} C  peak {peak:g} C  paused={paused}",
+                print(f"[build] {elapsed:.0f}s  package {value:g} C  peak {peak:g} C  "
+                      f"pause at {ceiling:g} C  paused={paused}",
                       file=sys.stderr, flush=True)
-            time.sleep(1)
+            time.sleep(0.5)
     finally:
         if proc.poll() is None:
             # SIGTERM from the calling terminal must not strand a stopped

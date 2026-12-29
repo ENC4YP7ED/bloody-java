@@ -14,6 +14,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import publish
+import guard
 import verify
 import integrity
 import report
@@ -21,6 +22,16 @@ from integrate import PINS
 
 
 class BuildSafety(unittest.TestCase):
+    def test_build_temperature_uses_lowest_package_maximum(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sensors = [root / "temp1_input", root / "temp2_input"]
+            self.assertEqual(86, guard.pause_at(sensors))
+            (root / "temp1_max").write_text("93000\n")
+            self.assertEqual(86, guard.pause_at(sensors))
+            (root / "temp2_max").write_text("82000\n")
+            self.assertEqual(82, guard.pause_at(sensors))
+
     def test_existing_image_is_untouched(self):
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)
