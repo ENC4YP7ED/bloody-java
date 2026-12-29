@@ -1,0 +1,49 @@
+namespace bloody
+
+// Use the original C ABI for native memory so the JVM can still exchange a
+// buffer with libc and JNI. In particular realloc failure preserves the old
+// allocation and free(NULL) is a no-op. No private prefix is read before a
+// pointer that might have come from outside this module.
+@c_fn("bj_native", signal_safe: true)
+pub fn native_request(op: u64, arg: u64, size: u64, extra: u64) -> u64 needs { Host } {
+    // malloc, calloc, realloc, free, posix_memalign, aligned_alloc, memalign
+    if op == 3 {
+        if arg != 0 {
+            Host.stat(13, 1)
+            return Host.native(op, arg, 0, 0)
+        }
+        return 0
+    }
+    if op > 6 { return 0 }
+    // Linux x86-64 PTRDIFF_MAX is also the largest legal allocation.
+    let max: u64 = 9223372036854775807
+    if (op == 1 && extra != 0 && size > max / extra) || (op != 1 && size > max) {
+        if op == 4 { return 12 }
+        Host.no_memory()
+        return 0
+    }
+    if op == 2 {
+        Host.stat(12, size)
+    } else if op == 1 {
+        Host.stat(11, size * extra)
+    } else {
+        Host.stat(11, size)
+    }
+    Host.native(op, arg, size, extra)
+}
+
+// These calls back the Java heap, class metadata, code cache and large native
+// allocations. Preserve the OS result and errno, including MAP_FAILED. mmap
+// accepts a hint rather than a mandatory address, so do not range-check it.
+@c_fn("bj_pages", signal_safe: true)
+pub fn page_request(op: u64, addr: u64, bytes: u64, arg: u64, flags: u64, fd: u64, offset: u64) -> u64 needs { Host } {
+    if op > 4 || bytes > 9223372036854775807 {
+        Host.no_memory()
+        return 18446744073709551615
+    }
+    if op < 2 { Host.stat(14, bytes) }
+    if op == 2 { Host.stat(15, bytes) }
+    if op == 3 { Host.stat(16, bytes) }
+    if op == 4 { Host.stat(17, bytes) }
+    Host.pages(op, addr, bytes, arg, flags, fd, offset)
+}

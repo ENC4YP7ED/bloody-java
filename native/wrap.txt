@@ -1,0 +1,12 @@
+malloc
+calloc
+realloc
+free
+posix_memalign
+aligned_alloc
+memalign
+mmap
+mmap64
+mprotect
+munmap
+madvise
