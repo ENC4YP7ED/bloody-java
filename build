@@ -99,7 +99,11 @@ def main():
                                stderr=subprocess.PIPE, text=True)
         if check.returncode:
             sys.exit(check.stderr or "Native memory tests failed")
-        verify.parse(check.stderr)
+        counters = verify.parse(check.stderr)
+        missing = [field for field, (calls, _) in counters.items() if not calls]
+        verify.require(not missing, f"Native test skipped counters: {missing}")
+        verify.require(counters["concurrent"] == (32768, 32768 * 8),
+                       "Concurrent reservation accounting mismatch")
         for version in versions:
             check_device(work)
             with tempfile.TemporaryDirectory(prefix=f"release-{version}-", dir=base) as scratch:

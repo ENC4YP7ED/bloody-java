@@ -10,6 +10,7 @@
 #include <thread>
 #include <vector>
 #include <sys/mman.h>
+#include <sys/resource.h>
 
 extern "C" void bj_report();
 static uint64_t objects, chunks;
@@ -135,7 +136,31 @@ static void regions() {
     assert(!bj_tail(64, 65, UINT64_MAX) && !bj_tail(0, 0, 0));
 }
 
+static void allocator_refusal() {
+    // Force libc to refuse a valid request that passes the overflow check.
+    // The soft limit applies only to this short-lived test process.
+    auto* before = static_cast<unsigned char*>(malloc(4096));
+    assert(before);
+    memset(before, 0x5a, 4096);
+    struct rlimit original;
+    assert(getrlimit(RLIMIT_AS, &original) == 0);
+    struct rlimit bounded = original;
+    bounded.rlim_cur = std::min<rlim_t>(original.rlim_cur, 128U << 20);
+    assert(setrlimit(RLIMIT_AS, &bounded) == 0);
+    errno = 0;
+    void* after = realloc(before, 256U << 20);
+    int error = errno;
+    assert(setrlimit(RLIMIT_AS, &original) == 0);
+    assert(after == nullptr && error == ENOMEM);
+    for (size_t i = 0; i < 4096; ++i) assert(before[i] == 0x5a);
+    free(before);
+}
+
 static void native_memory() {
+    allocator_refusal();
+    errno = EDOM;
+    free(nullptr);
+    assert(errno == EDOM);
     char* complete = strdup("bloody java");
     assert(complete && strcmp(complete, "bloody java") == 0);
     char* short_copy = strndup(complete, 6);
@@ -158,13 +183,24 @@ static void native_memory() {
     assert(posix_memalign(&aligned, 128, 4096) == 0);
     assert((reinterpret_cast<uintptr_t>(aligned) & 127) == 0);
     free(aligned);
-    assert(posix_memalign(&aligned, 7, 4096) == EINVAL);
+    int sentinel = 0;
+    aligned = &sentinel;
+    assert(posix_memalign(&aligned, 7, 4096) == EINVAL && aligned == &sentinel);
+    assert(bj_native(4, reinterpret_cast<uintptr_t>(&aligned), UINT64_MAX, 128) == ENOMEM);
+    assert(aligned == &sentinel);
+    for (void* block : {aligned_alloc(256, 4096), memalign(256, 4096)}) {
+        assert(block && (reinterpret_cast<uintptr_t>(block) & 255) == 0);
+        free(block);
+    }
     void* page = mmap(nullptr, 4096, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
     assert(page != MAP_FAILED && mprotect(page, 4096, PROT_READ | PROT_WRITE) == 0);
     memset(page, 0x7f, 4096);
     assert(madvise(page, 4096, MADV_DONTNEED) == 0);
     assert(*reinterpret_cast<volatile char*>(page) == 0);
     assert(munmap(page, 4096) == 0);
+    void* wide = mmap64(nullptr, 4096, PROT_READ, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    assert(wide != MAP_FAILED && *static_cast<const unsigned char*>(wide) == 0);
+    assert(munmap(wide, 4096) == 0);
     errno = 0;
     assert(mmap(nullptr, 0, PROT_READ, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0) == MAP_FAILED);
     assert(errno == EINVAL);
