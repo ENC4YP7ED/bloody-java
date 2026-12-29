@@ -29,7 +29,8 @@ def seal(memory, images, destination, direct):
                       manifest_sha256=integrity.digest(home / "bloody.sha256"),
                       direct_disk_check=direct, jar_checksum=66649344,
                       reduced_runtime="jre" if v == 8 else "jlink",
-                      jni_arrays=65536, jni_critical_regions=1024, minimum_unloaded_classes=96)
+                      jni_arrays=65536, jni_critical_regions=1024, minimum_unloaded_classes=96,
+                      embedded_vm_threads=3, embedded_vm_arrays=12288)
     # A failed check must leave any previous report intact.
     with tempfile.TemporaryDirectory(dir=destination.parent, prefix=".report-") as work:
         path = Path(work) / "checked.json"
