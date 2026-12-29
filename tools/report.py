@@ -42,7 +42,7 @@ def seal(memory, images, destination, direct):
                 f"JDK {v} changed during verification")
         record.update(checked_at=created, openjdk_commit=PINS[v], blood_release=receipt["blood_release"],
                       manifest_sha256=integrity.digest(home / "bloody.sha256"),
-                      direct_disk_check=direct, jar_checksum=66649344,
+                      direct_disk_check=direct, jar_checksum=66649344, class_data_sharing=["on", "off"],
                       reduced_runtime="jre" if v == 8 else "jlink",
                       jni_arrays=65536, jni_critical_regions=1024, minimum_unloaded_classes=96,
                       embedded_vm_threads=3, embedded_vm_arrays=12288)

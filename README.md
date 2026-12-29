@@ -59,7 +59,7 @@ The builds use **Serial GC with thread-local allocation buffers disabled** so ma
 
 The check suite requires Python 3.12+, GCC, Bash and GNU core utilities. It verifies the file inventory, archive CRCs and module images. It compares every native binary in the JMODs with the installed copy. Runtime probes cover launcher behavior, interpreter and C1/C2 allocation counts, JNI references, class loading and unloading, concurrent heap pressure, compaction, heap resizing, native buffers and recovery from heap, Metaspace and direct-memory exhaustion. It also exercises virtual threads on 21 and 25 and foreign arenas and compact headers on 25. The optional `--direct` pass requires a filesystem that supports Linux direct I/O. It independently compares disk reads with SHA-256 manifests.
 
-The same Java 8 JAR runs on each full JDK, the bundled Java 8 JRE and small modular runtimes built by `jlink`. The latter need temporary space. A C application also starts `libjvm` directly through the JNI Invocation API, attaches three native threads and verifies a shared array across collections.
+The same Java 8 JAR runs on each full JDK, the bundled Java 8 JRE and small modular runtimes built by `jlink`. The suite creates a private class-data archive on each release and checks the JAR with sharing both on and off. These tests need temporary space. A C application also starts `libjvm` directly through the JNI Invocation API, attaches three native threads and verifies a shared array across collections.
 
 Six additional upstream regression programs can run directly from a local checkout containing the relevant revision from `versions.lock`.
 

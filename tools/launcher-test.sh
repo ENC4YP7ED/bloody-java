@@ -8,7 +8,7 @@ launcher="$root/bloody-java"
 work=$(mktemp -d "${TMPDIR:-/tmp}/bloody-launcher.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 cd "$work"
-unset JDK_JAVA_OPTIONS _JAVA_OPTIONS JAVA_TOOL_OPTIONS JDK_ALTERNATE_VM BLOODY_JAVA_STATS BLOODY_JAVA_COMPONENTS
+unset JDK_JAVA_OPTIONS _JAVA_OPTIONS JAVA_TOOL_OPTIONS JDK_ALTERNATE_VM BLOODY_JAVA_STATS BLOODY_JAVA_COMPONENTS CLASSPATH
 if (($# == 0)); then set -- 8 11 16 21 25; fi
 if [[ $1 == 8 ]]; then
     "$launcher" 8 --tool javac -J-XX:ActiveProcessorCount=2 -d . "$root/examples/MemoryTour.java"
@@ -25,6 +25,21 @@ for version in "$@"; do
     grep -Eq '^BLOODY_JAVA .*trace=[1-9][0-9]*/' stats.txt
     grep -Eq 'checksum 66649344$' app.out
     tail -n 1 app.out
+    # 8u requires the diagnostic unlock before SharedArchiveFile. Never
+    # overwrite the installed JDK's archive when testing an explicit dump.
+    archive="$work/shared classes $version.jsa"
+    cds=(-XX:+UnlockDiagnosticVMOptions "-XX:SharedArchiveFile=$archive")
+    if ! "$launcher" "$version" -XX:ActiveProcessorCount=2 -Xmx96m "${cds[@]}" -Xshare:dump > dump.log 2>&1 ||
+        [[ ! -s "$archive" ]]; then
+        tail -n 20 dump.log >&2
+        exit 1
+    fi
+    for mode in on off; do
+        "$launcher" --stats "$version" "${cds[@]}" -Xshare:$mode "${args[@]}" > shared.out 2> shared.stats
+        grep -Eq 'checksum 66649344$' shared.out
+        grep -Eq '^BLOODY_JAVA .*metadata=[1-9][0-9]*/' shared.stats
+    done
+    rm -- "$archive"
     rc=0
     "$launcher" "$version" "${args[@]}" 37 > /dev/null 2> quiet.txt || rc=$?
     [[ $rc == 37 && ! -s quiet.txt ]]
@@ -54,4 +69,4 @@ for version in "$@"; do
 done
 if "$launcher" 17 -version > /dev/null 2>&1; then exit 1; fi
 if "$launcher" "$1" --tool ../java > /dev/null 2>&1; then exit 1; fi
-echo 'PASS JAR, demo, JRE/jlink, image digests, arguments, diagnostics and process status'
+echo 'PASS JAR, CDS on/off, demo, JRE/jlink, image digests, arguments, diagnostics and process status'
