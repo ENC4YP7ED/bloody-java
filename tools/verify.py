@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""Exercise the selected JDK images with their own compiler, jar and Java launcher."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import resource
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+VERSIONS = (8, 11, 16, 21, 25)
+FIELDS = ("serial concurrent miss reset survivor promote plan trace move clear "
+          "pressure malloc realloc free map protect unmap advise").split()
+
+
+def require(value, message):
+    if not value:
+        raise RuntimeError(message)
+
+
+def parse(text):
+    lines = [line for line in text.splitlines() if line.startswith("BLOODY_JAVA ")]
+    require(len(lines) == 1, "Expected exactly one Blood report, got " + text[-2000:])
+    result = {}
+    for pair in lines[0].split()[1:]:
+        name, values = pair.split("=")
+        calls, total = map(int, values.split("/"))
+        result[name] = (calls, total)
+    require(list(result) == FIELDS, "Unexpected report format: " + lines[0])
+    return result
+
+
+def verify(version, home, scratch):
+    home = home.resolve()
+    vm = home / ("jre/lib/amd64/server" if version == 8 else "lib/server") / "libjvm.so"
+    receipt = {"version": version, "libjvm_sha256": hashlib.sha256(vm.read_bytes()).hexdigest()}
+    env = os.environ.copy()
+    for key in ("JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS", "JDK_ALTERNATE_VM",
+                "BLOODY_JAVA_STATS", "CLASSPATH"):
+        env.pop(key, None)
+    env.update(JAVA_HOME=str(home), LC_ALL="C", PATH=str(home / "bin") + ":" + env["PATH"])
+
+    def invoke(tool, *args, stats=False, reject=False):
+        command = [str(home / "bin" / tool), *map(str, args)]
+        local = dict(env)
+        if stats:
+            local["BLOODY_JAVA_STATS"] = "1"
+        p = subprocess.run(command, cwd=scratch, env=local, timeout=100, stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, text=True, errors="replace")
+        complaint = " ".join(command) + "\n" + p.stdout[-3500:]
+        if reject:
+            require(0 < p.returncode < 128 and "BLOODY_JAVA " not in p.stdout, complaint)
+        else:
+            require(p.returncode == 0, complaint)
+        if not stats:
+            require("BLOODY_JAVA " not in p.stdout, "Unexpected output without opt-in")
+        return p.stdout
+
+    cpu = "-XX:ActiveProcessorCount=2"
+    version_text = invoke("java", cpu, "-version")
+    require("BloodyJava" in version_text or "Bloody-Java" in version_text or version == 8,
+            "Missing build identity: " + version_text)
+    receipt["runtime"] = version_text.strip().splitlines()[-3:]
+    sources = [p for p in (ROOT / "tests").glob("*.java")
+               if version >= 21 or p.name != "VirtualStacks.java"]
+    classes = scratch / "compiled classes"
+    classes.mkdir()
+    invoke("javac", "-J" + cpu, "-J-Xmx256m", "-d", classes, *sorted(sources))
+    jar = scratch / "a path with spaces.jar"
+    invoke("jar", "-J" + cpu, "cfe", jar, "AllocationCount", "-C", classes, ".")
+    for option in ("-XX:+UseTLAB", "-XX:+UseG1GC", "-XX:+UseParallelGC"):
+        failed = invoke("java", cpu, option, "-version", reject=True)
+        require("Bloody Java requires" in failed or "not supported" in failed or
+                "Unrecognized VM option" in failed, "Unrelated option failure: " + failed)
+    receipt["conflicting_options_rejected"] = True
+
+    def run(check, *args):
+        text = invoke("java", cpu, "-cp", classes, *args, stats=True)
+        require(check in text, f"Missing {check}: " + text[-1200:])
+        return parse(text), text
+
+    for mode, flags in (("interpreter", ["-Xint"]), ("jit", ["-Xbatch", "-XX:CompileThreshold=100"])):
+        reads = []
+        for count in (50000, 150000):
+            stats, _ = run("PASS count", "-Xms128m", "-Xmx128m", "-Xmn80m", *flags, "-jar", jar, count)
+            require(stats["pressure"][0] == 0, "Count probe must run without a collection")
+            reads.append(stats["concurrent"])
+        delta = [b - a for a, b in zip(*reads)]
+        # Startup can vary by a handful of allocations, especially with CDS.
+        # Bounds are much smaller than one object per iteration.
+        require(199900 <= delta[0] <= 200100 and 6300000 <= delta[1] <= 8100000,
+                f"{mode}: expected 200000 extra allocations, observed {delta}")
+        receipt[mode + "_delta"] = delta
+
+    native = []
+    for count in (8, 264):
+        stats, _ = run("PASS direct", "-Xint", "-Xms32m", "-Xmx48m",
+                       "-XX:MaxDirectMemorySize=16m", "NativeCount", count)
+        native.append(stats["malloc"])
+    delta = [b - a for a, b in zip(*native)]
+    require(240 <= delta[0] and 8300000 <= delta[1] <= 9000000, f"Direct memory bypass: {delta}")
+    receipt["direct_delta"] = delta
+
+    gc = ["-Xms32m", "-Xmx48m", "-Xmn12m", "-XX:MaxTenuringThreshold=2",
+          "-XX:+UnlockDiagnosticVMOptions", "-XX:+VerifyBeforeGC", "-XX:+VerifyAfterGC"]
+    modes = {"verified": ["-XX:NativeMemoryTracking=summary", "-Xcheck:jni"],
+             "wide": ["-XX:-UseCompressedOops", "-XX:ObjectAlignmentInBytes=16"]}
+    if version == 25:
+        modes["compact_headers"] = ["-XX:+UseCompactObjectHeaders"]
+    for mode, flags in modes.items():
+        stats, text = run(f"PASS heap java={'1.8' if version == 8 else version}",
+                          *gc, *flags, "BloodyProbe", version)
+        for key in ("serial", "concurrent", "miss", "reset", "survivor", "plan", "trace",
+                    "move", "clear", "pressure", "malloc", "realloc", "free", "map", "protect"):
+            require(stats[key][0] > 0, f"Inactive {key}: {stats}")
+        require(stats["concurrent"][1] > 2 * 48 * 1024 ** 2, "Insufficient reclamation pressure")
+        receipt[mode] = {"collections": int(re.search(r"collections=(\d+)", text).group(1)),
+                         "counters": stats}
+
+    for kind in ("heap", "direct"):
+        run("PASS recovery " + kind, "-Xms16m", "-Xmx24m", "-XX:MaxDirectMemorySize=8m",
+            "Exhaustion", kind)
+        receipt[kind + "_recovery"] = True
+    if version >= 21:
+        stats, _ = run("PASS virtual stacks 256", *gc, "VirtualStacks")
+        require(stats["move"][0] and stats["trace"][0], "Virtual stacks never moved through GC")
+        receipt["virtual_threads"] = 256
+    for _ in range(3):
+        require(parse(invoke("java", cpu, "-Xmx32m", "-version", stats=True))["concurrent"][0],
+                "No heap startup activity")
+    receipt["clean_restarts"] = 3
+    return receipt
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("versions", nargs="*", type=int)
+    parser.add_argument("--root", type=Path, default=ROOT / "dist")
+    parser.add_argument("--image", type=Path, help="Single unpacked JDK to check before publication")
+    parser.add_argument("--report", type=Path)
+    args = parser.parse_args()
+    versions = args.versions or VERSIONS
+    if any(v not in VERSIONS for v in versions) or (args.image and len(versions) != 1):
+        parser.error("Choose 8, 11, 16, 21 or 25. --image requires one release.")
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    reports = []
+    for v in versions:
+        with tempfile.TemporaryDirectory(prefix=f"bj-{v}-") as tmp:
+            info = verify(v, args.image or args.root / f"jdk-{v}", Path(tmp))
+        reports.append(info)
+        print(f"PASS {v}   objects (int/JIT) {info['interpreter_delta'][0]}/{info['jit_delta'][0]}"
+              f"   direct +{info['direct_delta'][1]} B   collections {info['verified']['collections']}"
+              "   heap + direct OOM recovered", flush=True)
+    if args.report:
+        args.report.write_text(json.dumps(reports, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    main()

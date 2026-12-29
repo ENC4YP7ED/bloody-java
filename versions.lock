@@ -1,0 +1,6 @@
+# major  OpenJDK tag          exact source revision                    build
+8        jdk8u514-ga          4a152652d752aa0221cc5a5c3438a51a5160e870  1
+11       jdk-11.0.33.1-ga     8404542c8c9d0df7eedb7e511f2a02c17585a8b2  1
+16       jdk-16.0.2-ga        3b56f0b15cee132d6366e8ec03e05c918a42b4f1  7
+21       jdk-21.0.13.1-ga     7a7090bd432d6e8b4e6106593957513a84e7add4  2
+25       jdk-25.0.5.1-ga      d748fac9683a445a8d76c40f132a83604df82efb  2

@@ -1,6 +1,7 @@
 #ifndef SHARE_RUNTIME_BLOODY_HPP
 #define SHARE_RUNTIME_BLOODY_HPP
 #include "runtime/bloody_abi.h"
+#include "utilities/debug.hpp"
 
 extern "C" void bj_report();
 

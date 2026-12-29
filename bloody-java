@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(dirname "$(readlink -f -- "$0")")
+images=${BLOODY_JAVA_ROOT:-"$root/dist"}
+versions=(8 11 16 21 25)
+usage() {
+    cat <<'HELP'
+Bloody Java for Linux x86-64
+
+  bloody-java [--stats] [8|11|16|21|25] [java arguments...]
+  bloody-java [--stats] [version] --tool javac [compiler arguments...]
+  bloody-java [version] --home
+  bloody-java --list
+
+The default is Java 25. --stats prints Blood counters on exit.
+Use the selected JDK's bin/java directly in an IDE or game launcher.
+HELP
+}
+valid_image() {
+    [[ -x "$images/jdk-$1/bin/java" && -r "$images/jdk-$1/bloody.version" ]] &&
+        [[ $(<"$images/jdk-$1/bloody.version") == "$1" ]]
+}
+
+if [[ ${1:-} == --stats ]]; then
+    export BLOODY_JAVA_STATS=1
+    shift
+fi
+case "${1:-}" in
+    --list)
+        for v in "${versions[@]}"; do
+            if valid_image "$v"; then
+                printf '%2s  %s\n' "$v" "$(readlink -f "$images/jdk-$v")"
+            else
+                printf '%2s  unavailable\n' "$v"
+            fi
+        done
+        exit 0 ;;
+    --help|-h) usage; exit 0 ;;
+    8|11|16|21|25) version=$1; shift ;;
+    [0-9]*) printf 'Unsupported Java release %s. Choose 8, 11, 16, 21 or 25.\n' "$1" >&2; exit 2 ;;
+    *) version=25 ;;
+esac
+if ! valid_image "$version"; then
+    printf 'Missing Bloody Java %s in %s. See README.md for the build command.\n' "$version" "$images" >&2
+    exit 1
+fi
+JAVA_HOME=$(readlink -f "$images/jdk-$version")
+export JAVA_HOME
+# A machine-wide override would silently start a different libjvm.
+unset JDK_ALTERNATE_VM
+tool=java
+case "${1:-}" in
+    --home) printf '%s\n' "$JAVA_HOME"; exit 0 ;;
+    --tool)
+        tool=${2:-}
+        if [[ ! $tool =~ ^[[:alnum:]_-]+$ || ! -x "$JAVA_HOME/bin/$tool" ]]; then
+            printf 'No such JDK %s tool: %s\n' "$version" "$tool" >&2
+            exit 2
+        fi
+        shift 2 ;;
+esac
+export PATH="$JAVA_HOME/bin:$PATH"
+exec "$JAVA_HOME/bin/$tool" "$@"
