@@ -18,7 +18,8 @@ Extract the Linux archive and enter its `bloody-java` directory. For a source ch
 
 ```bash
 ./bloody-java --list
-./bloody-java --stats 8 --demo
+./bloody-java 8 --demo
+./bloody-java --stats 25 --demo
 ./bloody-java 21 -Xmx2g -jar app.jar
 ./bloody-java 11 --tool javac Main.java
 ./bloody-java 11 Main

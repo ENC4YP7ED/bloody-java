@@ -17,6 +17,7 @@ Bloody Java for Linux x86-64
 The default is Java 25. --stats prints Blood counters on exit.
 --stats=all includes native libraries and the launcher.
 --demo exercises 64 MiB of arrays and a direct buffer on a 32 MiB heap.
+Run --demo without --stats for a table of measured allocation activity.
 Use the selected JDK's bin/java directly in an IDE or game launcher.
 HELP
 }
@@ -64,13 +65,46 @@ case "${1:-}" in
         # Keep compiler counters out of the application's memory report.
         args=(-XX:ActiveProcessorCount=2 -Xms16m -Xmx32m)
         if [[ -f "$root/examples/MemoryTour.jar" ]]; then
-            exec "$JAVA_HOME/bin/java" "${args[@]}" -jar "$root/examples/MemoryTour.jar" "$@"
+            args+=(-jar "$root/examples/MemoryTour.jar")
+        else
+            work=$(mktemp -d "${TMPDIR:-/tmp}/bloody-demo.XXXXXXXX")
+            trap 'rm -rf -- "$work"' EXIT
+            env -u BLOODY_JAVA_STATS -u BLOODY_JAVA_COMPONENTS "$JAVA_HOME/bin/javac" \
+                -J-XX:ActiveProcessorCount=2 -J-Xmx128m -proc:none -d "$work" "$root/examples/MemoryTour.java"
+            args+=(-cp "$work" MemoryTour)
         fi
-        work=$(mktemp -d "${TMPDIR:-/tmp}/bloody-demo.XXXXXXXX")
-        trap 'rm -rf -- "$work"' EXIT
-        env -u BLOODY_JAVA_STATS -u BLOODY_JAVA_COMPONENTS "$JAVA_HOME/bin/javac" \
-            -J-XX:ActiveProcessorCount=2 -J-Xmx128m -proc:none -d "$work" "$root/examples/MemoryTour.java"
-        "$JAVA_HOME/bin/java" "${args[@]}" -cp "$work" MemoryTour "$@"
+        if [[ ${BLOODY_JAVA_STATS:-} == 1 ]]; then
+            "$JAVA_HOME/bin/java" "${args[@]}" "$@"
+        else
+            BLOODY_JAVA_STATS=1 BLOODY_JAVA_COMPONENTS=0 "$JAVA_HOME/bin/java" "${args[@]}" "$@" 2>&1 |
+                LC_ALL=C awk '
+                function row(label, key) {
+                    if (!(key in calls)) exit 1
+                    printf "  %-22s %11d %12.2f\n", label, calls[key], bytes[key] / 1048576
+                }
+                /^BLOODY_JAVA / {
+                    reports++
+                    for (i = 2; i <= NF; ++i) {
+                        split($i, field, /[=\/]/)
+                        calls[field[1]] = field[2]
+                        bytes[field[1]] = field[3]
+                    }
+                    next
+                }
+                { print }
+                END {
+                    if (reports != 1) { print "Missing Blood VM counters" > "/dev/stderr"; exit 1 }
+                    printf "\n  %-22s %11s %12s\n", "Blood in HotSpot", "Calls", "Total MiB"
+                    row("Atomic reservations", "concurrent")
+                    row("Locked reservations", "serial")
+                    row("Object moves", "move")
+                    row("Class metadata", "metadata")
+                    row("Code cache requests", "code")
+                    row("VM arenas", "arena")
+                    row("Native allocations", "malloc")
+                    print "\n  Totals are cumulative and can overlap."
+                }'
+        fi
         exit 0 ;;
     --tool)
         tool=${2:-}

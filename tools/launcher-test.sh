@@ -31,6 +31,12 @@ for version in "$@"; do
     "$launcher" --stats "$version" --demo > demo.out 2> demo.stats
     grep -Eq 'checksum 66649344$' demo.out
     [[ $(grep -c '^BLOODY_JAVA ' demo.stats) == 1 ]]
+    "$launcher" "$version" --demo > table.out
+    grep -Eq 'checksum 66649344$' table.out
+    grep -Eq 'Atomic reservations +[1-9][0-9]{4,} ' table.out
+    grep -Eq 'Class metadata +[1-9][0-9]* ' table.out
+    grep -Eq 'Code cache requests +[1-9][0-9]* ' table.out
+    grep -Eq 'VM arenas +[1-9][0-9]* ' table.out
     "$launcher" --stats=all "$version" -XX:ActiveProcessorCount=2 -version > /dev/null 2> all.stats
     grep -q '^BLOODY_COMPONENT java ' all.stats
     grep -q '^BLOODY_JAVA ' all.stats
