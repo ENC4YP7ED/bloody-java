@@ -34,7 +34,18 @@ for version in "$@"; do
     "$launcher" --stats=all "$version" -XX:ActiveProcessorCount=2 -version > /dev/null 2> all.stats
     grep -q '^BLOODY_COMPONENT java ' all.stats
     grep -q '^BLOODY_JAVA ' all.stats
+    if [[ $version == 8 ]]; then
+        runtime="$home/jre"
+    else
+        runtime="$work/runtime $version"
+        "$launcher" "$version" --tool jlink -J-XX:ActiveProcessorCount=2 -J-Xmx384m \
+            --module-path "$home/jmods" --add-modules java.base,java.management \
+            --no-header-files --no-man-pages --output "$runtime"
+    fi
+    BLOODY_JAVA_STATS=1 "$runtime/bin/java" "${args[@]}" > reduced.out 2> reduced.stats
+    grep -Eq 'checksum 66649344$' reduced.out
+    grep -Eq '^BLOODY_JAVA .*trace=[1-9][0-9]*/' reduced.stats
 done
 if "$launcher" 17 -version > /dev/null 2>&1; then exit 1; fi
 if "$launcher" "$1" --tool ../java > /dev/null 2>&1; then exit 1; fi
-echo 'PASS JAR, demo, image digests, arguments, diagnostics and process status'
+echo 'PASS JAR, demo, JRE/jlink, image digests, arguments, diagnostics and process status'

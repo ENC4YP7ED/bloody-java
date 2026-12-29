@@ -58,9 +58,17 @@ The builds use **Serial GC with thread-local allocation buffers disabled** so ma
 
 The check suite requires Python 3.12+, GCC, Bash and GNU core utilities. It verifies the file inventory, archive CRCs, module images, launcher behavior, interpreter and C1/C2 allocation counts, JNI references, class loading and unloading, concurrent heap pressure, compaction, heap resizing, native buffers and recovery from heap, Metaspace and direct-memory exhaustion. It also exercises virtual threads on 21 and 25 and foreign arenas and compact headers on 25. The optional `--direct` pass requires a filesystem that supports Linux direct I/O. It independently compares disk reads with SHA-256 manifests.
 
+The same Java 8 JAR runs on each full JDK, the bundled Java 8 JRE and small modular runtimes built by `jlink`. The latter need temporary space. Six additional upstream regression programs can run directly from a local checkout containing the relevant revision from `versions.lock`.
+
+```bash
+python3 tools/upstream-test.py 21 /path/to/jdk21u --report upstream-21.json
+```
+
+The upstream runner compiles unchanged test sources, applies the relevant VM options and records the source hashes. This is a focused selection of individual programs. It does not run the full jtreg suite.
+
 ## Build from source
 
-The build uses [pinned OpenJDK tags and revisions](versions.lock) and Blood 0.0.23. It requires a Linux x86-64 toolchain with Python 3.12+, GCC/G++, GNU make, binutils, Git, Bash, Autoconf, zip, unzip, CUPS headers including raster support, FreeType, fontconfig, ALSA and the X11 development headers. The [OpenJDK build guide](https://openjdk.org/groups/build/doc/building.html) covers the platform packages.
+The build uses [pinned OpenJDK tags and revisions](versions.lock) and Blood 0.0.23. It requires a Linux x86-64 toolchain with Python 3.12+, GCC/G++, GNU make, binutils, Git, Bash, Autoconf, zip, unzip, CUPS headers including raster support, FreeType, fontconfig, ALSA and the X11 development headers. The [OpenJDK build guide](https://github.com/openjdk/jdk25u/blob/d748fac9683a445a8d76c40f132a83604df82efb/doc/building.md) covers the platform packages.
 
 ```bash
 ./build --fetch-tools 21
