@@ -145,11 +145,23 @@ def verify(version, home, scratch):
     invoke("javac", "-J" + cpu, "-J-Xmx256m", "-d", classes, *sorted(sources))
     jar = scratch / "a path with spaces.jar"
     invoke("jar", "-J" + cpu, "cfe", jar, "AllocationCount", "-C", classes, ".")
-    for option in ("-XX:+UseTLAB", "-XX:+UseG1GC", "-XX:+UseParallelGC"):
-        failed = invoke("java", cpu, option, "-version", reject=True)
-        require("Bloody Java requires" in failed or "not supported" in failed or
-                "Unrecognized VM option" in failed, "Unrelated option failure: " + failed)
+    conflicts = ("-UseSerialGC", "+UseTLAB", "+UseG1GC", "+UseParallelGC", "+UseParallelOldGC",
+                 "+UseConcMarkSweepGC", "+UseParNewGC", "+UseShenandoahGC", "+UseZGC", "+UseEpsilonGC")
+    for option in conflicts:
+        failed = invoke("java", cpu, "-XX:+UnlockExperimentalVMOptions", "-XX:" + option,
+                        "-version", reject=True, stats=True)
+        expected = ["Bloody Java requires the serial collector.", f"Option -XX:{option} not supported",
+                    f"Unrecognized VM option '{option[1:]}'"]
+        if option == "-UseSerialGC":
+            expected.append("Garbage collector not selected (default collector explicitly disabled)")
+        if option == "+UseTLAB":
+            expected = ["Bloody Java requires -XX:-UseTLAB."]
+        require(any(reason in failed for reason in expected), "Unrelated option failure: " + failed)
     receipt["conflicting_options_rejected"] = True
+    receipt["rejected_flags"] = ["-XX:" + flag for flag in conflicts]
+    explicit = invoke("java", cpu, "-XX:+UseSerialGC", "-XX:-UseTLAB", "-version", stats=True)
+    require(parse(explicit)["concurrent"][0] > 0, "Explicit Serial GC startup missed Blood")
+    receipt["explicit_serial_startup"] = True
 
     def run(check, *args):
         text = invoke("java", cpu, "-cp", classes, *args, stats=True)
