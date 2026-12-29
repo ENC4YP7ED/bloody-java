@@ -14,7 +14,11 @@ pub fn native_request(op: u64, arg: u64, size: u64, extra: u64) -> u64 needs { H
         }
         return 0
     }
-    if op > 6 { return 0 }
+    if op == 7 {
+        Host.stat(21, size)
+        return Host.native(op, 0, size, 0)
+    }
+    if op > 7 { return 0 }
     // Linux x86-64 PTRDIFF_MAX is also the largest legal allocation.
     let max: u64 = 9223372036854775807
     if (op == 1 && extra != 0 && size > max / extra) || (op != 1 && size > max) {

@@ -10,3 +10,6 @@ mmap64
 mprotect
 munmap
 madvise
+strdup
+strndup
+malloc_trim

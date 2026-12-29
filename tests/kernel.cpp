@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <malloc.h>
 #include <thread>
 #include <vector>
 #include <sys/mman.h>
@@ -80,7 +81,50 @@ static void collection() {
     assert(bj_recover(1, 1, 1, 1, 1) == 0 && bj_recover(0, 1, 1, 0, 0) == 0);
 }
 
+static void sizing() {
+    uint64_t ages[] = {0, 4, 5, 6, 20};
+    auto table = reinterpret_cast<uintptr_t>(ages);
+    assert(bj_tenure(table, 5, 0, 5) == 1);
+    assert(bj_tenure(table, 5, 4, 5) == 2);
+    assert(bj_tenure(table, 5, 9, 5) == 3);
+    assert(bj_tenure(table, 5, 35, 5) == 5);
+    assert(bj_tenure(table, 5, 9, 2) == 2);
+    assert(bj_tenure(table, 5, 9, 0) == 0);
+    assert(bj_tenure(table + 1, 5, 9, 3) == 0);
+    assert(bj_tenure(UINT64_MAX - 7, 5, 9, 4) == 0);
+    assert(bj_allowance(4, 1024) == 4096);
+    assert(bj_allowance(0, 4096) == 0 && bj_allowance(2, UINT64_MAX) == 0);
+    assert(bj_young(64, 32, 0, 8, 24, 96, 0) == 64);
+    assert(bj_young(64, 32, 0, 8, 24, 96, 1) == 32);
+    assert(bj_young(64, 32, 1, 8, 24, 96, 0) == 40);
+    assert(bj_young(64, 32, 8, 8, 24, 96, 0) == 40);
+    assert(bj_young(64, 96, 8, 8, 24, 96, 0) == 96);
+    assert(bj_young(64, 0, 8, 8, 24, 96, 0) == 24);
+    assert(bj_young(64, UINT64_MAX, 8, 8, 24, 96, 0) == 64);
+    assert(bj_young(64, UINT64_MAX - 1, 1, 8, 24, 96, 0) == 64);
+    const uint64_t maxima[] = {1024, 1ULL << 48, UINT64_MAX};
+    for (auto bound : maxima) {
+        const uint64_t samples[] = {0, 1, 100, 511, bound / 2, bound - 1, bound};
+        for (auto live : samples) {
+            for (unsigned pct = 0; pct <= 100; ++pct) {
+                using Wide = unsigned __int128;
+                Wide target = pct == 100 ? bound : Wide(live) * 100 / (100 - pct);
+                assert(bj_old(live, pct, 64, bound) ==
+                       std::clamp<Wide>(target, 64, bound));
+            }
+        }
+    }
+}
+
 static void native_memory() {
+    char* complete = strdup("bloody java");
+    assert(complete && strcmp(complete, "bloody java") == 0);
+    char* short_copy = strndup(complete, 6);
+    assert(short_copy && strcmp(short_copy, "bloody") == 0);
+    free(complete);
+    free(short_copy);
+    int trimmed = malloc_trim(0);
+    assert(trimmed == 0 || trimmed == 1);
     auto ptr = reinterpret_cast<unsigned char*>(calloc(42, 16));
     assert(ptr && ptr[0] == 0 && ptr[671] == 0);
     ptr[671] = 123;
@@ -110,6 +154,7 @@ static void native_memory() {
 int main() {
     concurrent_heap();
     collection();
+    sizing();
     native_memory();
     bj_report();
     puts("PASS native ABI, 32768 unique reservations, tracing, GC policy, storage, pages");

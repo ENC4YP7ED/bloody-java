@@ -1,0 +1,80 @@
+namespace bloody
+
+// Age buckets contain live words, measured after a minor collection. Stop at
+// the first age whose inclusion exceeds the survivor target. Subtracting from
+// the budget avoids a wrapping cumulative sum. Bucket zero is never occupied.
+@c_fn("bj_tenure", signal_safe: true)
+pub fn tenure(table: u64, buckets: u64, target: u64, maximum: u64) -> u64 needs { Host } {
+    if table == 0 || (table & 7) != 0 || buckets < 2 || buckets > 256 { return 0 }
+    if table > 18446744073709551615 - buckets * 8 { return 0 }
+    loop (age = 1u64, budget = target) {
+        if age >= maximum {
+            Host.stat(18, maximum)
+            return maximum
+        }
+        if age >= buckets {
+            Host.stat(18, age)
+            return age
+        }
+        let words = Host.load(table + age * 8)
+        if words > budget {
+            Host.stat(18, age)
+            return age
+        }
+        continue(age + 1, budget - words)
+    }
+}
+
+// One allowance per non-daemon thread. Never let a user-supplied large flag
+// wrap to a small positive capacity.
+@c_fn("bj_allowance", signal_safe: true)
+pub fn allowance(threads: u64, increment: u64) -> u64 needs { Host } {
+    if threads == 0 || increment > 18446744073709551615 / threads { return 0 }
+    threads * increment
+}
+
+priv fn target_young(current: u64, candidate: u64, extra: u64, grain: u64, lower: u64, upper: u64, legacy: u64) -> u64 {
+    if grain == 0 || lower > current || current > upper { return current }
+    // 8u applies NewRatio alone. Later releases retain the current capacity
+    // when NewSizeThreadIncrease is disabled or its product overflowed.
+    if extra == 0 && legacy == 0 { return current }
+    let limit: u64 = 18446744073709551615
+    if candidate > limit - extra { return current }
+    let proposed = candidate + extra
+    let padding = grain - 1
+    if proposed > limit - padding { return current }
+    let aligned = (proposed + padding) / grain * grain
+    if aligned < lower { return lower }
+    if aligned > upper { return upper }
+    aligned
+}
+
+@c_fn("bj_young", signal_safe: true)
+pub fn young(current: u64, candidate: u64, extra: u64, grain: u64, lower: u64, upper: u64, legacy: u64) -> u64 needs { Host } {
+    let desired = target_young(current, candidate, extra, grain, lower, upper, legacy)
+    Host.stat(19, desired)
+    desired
+}
+
+// For each free-space bound, solve live / (1 - free_ratio) in whole bytes
+// and clamp the result to the reserved address range. The quotient/remainder
+// split keeps the calculation exact even for a near-maximum size_t.
+priv fn target_old(live: u64, percent: u64, lower: u64, upper: u64) -> u64 {
+    if percent >= 100 { return upper }
+    let divisor = 100 - percent
+    let whole = live / divisor
+    if whole > upper / 100 { return upper }
+    let base = whole * 100
+    let tail = (live % divisor) * 100 / divisor
+    if tail > upper - base { return upper }
+    let desired = base + tail
+    if desired < lower { return lower }
+    desired
+}
+
+@c_fn("bj_old", signal_safe: true)
+pub fn old(live: u64, percent: u64, lower: u64, upper: u64) -> u64 needs { Host } {
+    let desired = target_old(live, percent, lower, upper)
+    Host.stat(20, desired)
+    desired
+}

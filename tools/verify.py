@@ -13,7 +13,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 VERSIONS = (8, 11, 16, 21, 25)
 FIELDS = ("serial concurrent miss reset survivor promote plan trace move clear "
-          "pressure malloc realloc free map protect unmap advise").split()
+          "pressure malloc realloc free map protect unmap advise tenure young old trim").split()
 
 
 def require(value, message):
@@ -28,6 +28,7 @@ def parse(text, prefix="BLOODY_JAVA "):
     for pair in lines[0].split():
         name, values = pair.split("=")
         calls, total = map(int, values.split("/"))
+        require(name not in result and calls >= 0 and total >= 0, "Invalid counter " + pair)
         result[name] = (calls, total)
     require(list(result) == FIELDS, "Unexpected report format: " + lines[0])
     return result
@@ -71,6 +72,7 @@ def verify(version, home, scratch):
             require(0 < p.returncode < 128 and "BLOODY_JAVA " not in p.stdout, complaint)
         else:
             require(p.returncode == 0, complaint)
+        require("WARNING in native method" not in p.stdout, complaint)
         if not stats:
             require("BLOODY_JAVA " not in p.stdout, "Unexpected output without opt-in")
         return p.stdout
@@ -152,12 +154,20 @@ def verify(version, home, scratch):
         stats, text = run(f"PASS heap java={'1.8' if version == 8 else version}",
                           *gc, *flags, "BloodyProbe", version)
         for key in ("serial", "concurrent", "miss", "reset", "survivor", "plan", "trace",
-                    "move", "clear", "pressure", "malloc", "realloc", "free", "map", "protect"):
+                    "move", "clear", "pressure", "malloc", "realloc", "free", "map", "protect", "tenure"):
             require(stats[key][0] > 0, f"Inactive {key}: {stats}")
         require(stats["concurrent"][1] > 2 * 48 * 1024 ** 2, "Insufficient reclamation pressure")
         receipt[mode] = {"collections": int(re.search(r"collections=(\d+)", text).group(1)),
                          "counters": stats}
 
+    stats, text = run("PASS resize heap", "-Xms16m", "-Xmx128m", "-XX:NewRatio=2",
+                      "-XX:MinHeapFreeRatio=20", "-XX:MaxHeapFreeRatio=40",
+                      "-XX:+UnlockDiagnosticVMOptions", "-XX:+VerifyBeforeGC",
+                      "-XX:+VerifyAfterGC", "HeapElasticity")
+    require(stats["old"][0] > 0 and stats["young"][0] > 0, "Inactive generation sizing")
+    sizes = re.search(r"initial=(\d+) peak=(\d+) end=(\d+)", text)
+    receipt["committed_heap"] = dict(zip(("initial", "peak", "end"), map(int, sizes.groups())))
+    receipt["size_decisions"] = {name: stats[name][0] for name in ("young", "old")}
     for kind in ("heap", "direct"):
         run("PASS recovery " + kind, "-Xms16m", "-Xmx24m", "-XX:MaxDirectMemorySize=8m",
             "Exhaustion", kind)

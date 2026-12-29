@@ -40,6 +40,57 @@ def include(text):
     return text[:pos] + '#include "runtime/bloody.hpp"\n' + text[pos:]
 
 
+def sizing(version, hs, shared, serial, read, edited):
+    """Keep the per-release GC locks, logging and space updates in HotSpot."""
+    age = (hs / "gc_implementation/shared/ageTable.cpp" if version == 8
+           else shared / "ageTable.cpp")
+    text = read(age)
+    start = text.index("::compute_tenuring_threshold(")
+    indent = "  " if version == 8 else "    "
+    # 8u reuses age and total for diagnostics. Newer VMs have a separate
+    # printing method and bypass the histogram for AlwaysTenure/NeverTenure.
+    first = text.index(indent + ("while (age < table_size)" if version == 8
+                                 else "size_t total = 0;"), start)
+    last = text.index("result = age < MaxTenuringThreshold", first)
+    call = ("uint " if version == 8 else "") + (
+        "result = (uint)bj_tenure((uintptr_t)sizes, table_size, desired_survivor_size, MaxTenuringThreshold);")
+    if version != 8:
+        call = 'assert(sizes[0] == 0, "age zero must be empty");\n' + indent + call
+    edited[age] = include(text[:first] + indent + call + text[text.index(";", last) + 1:])
+
+    young = serial / "defNewGeneration.cpp"
+    text = read(young)
+    start = text.index("void DefNewGeneration::compute_new_size()")
+    first = text.index("size_t alignment = Generation::GenGrain;", start)
+    first = text.index("\n", first)
+    last = text.index("  assert(desired_new_size <= max_new_size,", first)
+    if "NewRatio" not in text[first:last] or "thread_increase_size" not in text[first:last]:
+        sys.exit("Unexpected young generation sizing routine")
+    edited[young] = include(text[:first] + f"""
+
+  int threads_count = Threads::number_of_non_daemon_threads();
+  size_t thread_increase_size = bj_allowance(threads_count > 0 ? threads_count : 0, NewSizeThreadIncrease);
+  size_t desired_new_size = bj_young(new_size_before, old_size / NewRatio,
+                                     thread_increase_size, alignment,
+                                     min_new_size, max_new_size, {int(version == 8)});
+""" + text[last:])
+
+    old = (shared / "generation.cpp" if version == 8 else
+           shared / "cardGeneration.cpp" if version <= 16 else serial / "tenuredGeneration.cpp")
+    initial = "spec()->init_size()" if version == 8 else "OldSize" if version == 25 else "initial_size()"
+    text = read(old)
+    for bound in ("min", "max"):
+        variable = bound + "imum_desired_capacity"
+        first = text.index(f"const double {bound}_tmp = used_after_gc /")
+        last = text.index(f"{variable} = MAX2({variable},", first)
+        end = text.index(";", last) + 1
+        if initial not in text[last:end]:
+            sys.exit("Unexpected initial capacity in old generation")
+        text = (text[:first] + f"size_t {variable} = bj_old(used_after_gc, {bound.title()}HeapFreeRatio, "
+                f"{initial}, reserved().byte_size());" + text[end:])
+    edited[old] = include(text)
+
+
 def recovery(version):
     old = version == 8
     current = version == 25
@@ -181,6 +232,7 @@ def integrate(version, tree, core, check):
     edited[target] = include(once(read(target), f"Copy::fill_to_aligned_words({zero});",
                                   f"bloody_clear({zero});"))
 
+    sizing(version, hs, shared, serial, read, edited)
     young = serial / "defNewGeneration.cpp"
     edited[young] = include(once(read(young), "old->age() < tenuring_threshold()",
                                   "bj_survive(old->age(), tenuring_threshold(), s, to()->free()) != 0"))
@@ -253,6 +305,14 @@ void {cls}::follow_stack() {{
     wraps = " ".join("-Wl,--wrap=" + f for f in (ROOT / "native/wrap.txt").read_text().split())
     obj = "build/bloody/native/bloody.o"
     if version == 8:
+        # CHECK_JNI_RETURN_0 checks for an exception *before* its expression.
+        # Check the result of makePlatformString before SetObjectArrayElement
+        # consumes it. Otherwise -Xcheck:jni warns once per command-line arg.
+        launcher = Path("jdk/src/share/bin/java.c")
+        tail = "            (*env)->DeleteLocalRef(env, ary);\n            return str;"
+        edited[launcher] = once(read(launcher), tail, """            (*env)->DeleteLocalRef(env, ary);
+            if ((*env)->ExceptionCheck(env)) return NULL;
+            return str;""")
         make = Path("hotspot/make/linux/makefiles/vm.make")
         edited[make] = read(make) + f"""
 BLOODY_OBJ := $(GAMMADIR)/../{obj}

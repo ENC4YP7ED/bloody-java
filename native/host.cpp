@@ -26,7 +26,7 @@ struct Counter {
 constexpr const char* names[] = {
     "serial", "concurrent", "miss", "reset", "survivor", "promote",
     "plan", "trace", "move", "clear", "pressure", "malloc", "realloc",
-    "free", "map", "protect", "unmap", "advise"
+    "free", "map", "protect", "unmap", "advise", "tenure", "young", "old", "trim"
 };
 constexpr size_t events = sizeof(names) / sizeof(*names);
 Counter counters[events];
@@ -112,6 +112,7 @@ void __real_free(void*);
 int __real_posix_memalign(void**, size_t, size_t);
 void* __real_aligned_alloc(size_t, size_t);
 void* __real_memalign(size_t, size_t);
+int __real_malloc_trim(size_t);
 
 Word bj_host_native(Word op, Word arg, Word size, Word extra) {
     switch (op) {
@@ -122,6 +123,7 @@ Word bj_host_native(Word op, Word arg, Word size, Word extra) {
         case 4: return __real_posix_memalign(reinterpret_cast<void**>(arg), extra, size);
         case 5: return reinterpret_cast<Word>(__real_aligned_alloc(extra, size));
         case 6: return reinterpret_cast<Word>(__real_memalign(extra, size));
+        case 7: return __real_malloc_trim(size);
         default: __builtin_trap();
     }
 }
@@ -146,6 +148,27 @@ void* __wrap_aligned_alloc(size_t alignment, size_t size) {
 }
 void* __wrap_memalign(size_t alignment, size_t size) {
     return reinterpret_cast<void*>(bj_native(6, 0, size, alignment));
+}
+int __wrap_malloc_trim(size_t padding) {
+    return static_cast<int>(bj_native(7, 0, padding, 0));
+}
+
+// libc's internal call to malloc from strdup is invisible to the linker.
+// Allocate the result through Blood and preserve the original free() ABI.
+static char* duplicate_bytes(const char* source, size_t count) {
+    if (count == SIZE_MAX) { errno = ENOMEM; return nullptr; }
+    auto* result = static_cast<char*>(__wrap_malloc(count + 1));
+    if (result != nullptr) {
+        memcpy(result, source, count);
+        result[count] = 0;
+    }
+    return result;
+}
+char* __wrap_strdup(const char* source) {
+    return duplicate_bytes(source, strlen(source));
+}
+char* __wrap_strndup(const char* source, size_t limit) {
+    return duplicate_bytes(source, strnlen(source, limit));
 }
 
 void* __real_mmap(void*, size_t, int, int, int, off_t);

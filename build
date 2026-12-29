@@ -17,6 +17,7 @@ import bootstrap
 import guard
 import integrate
 import publish
+import verify
 
 TAGS = {int(fields[0]): fields[1] for line in (ROOT / "versions.lock").read_text().splitlines()
         if (fields := line.split()) and not line.startswith("#")}
@@ -93,7 +94,12 @@ def main():
         os.environ["BLOOD"] = str(bootstrap.compiler(base, args.fetch_tools))
         os.environ["CUPS_ROOT"] = str(bootstrap.cups(base, args.fetch_tools))
         run(ROOT / "tools/native.sh", base / "core")
-        run(ROOT / "tools/check-native.sh", base / "core")
+        # Check the reporting ABI before a lengthy OpenJDK compilation.
+        check = subprocess.run([ROOT / "tools/check-native.sh", base / "core"],
+                               stderr=subprocess.PIPE, text=True)
+        if check.returncode:
+            sys.exit(check.stderr or "Native memory tests failed")
+        verify.parse(check.stderr)
         for version in versions:
             check_device(work)
             with tempfile.TemporaryDirectory(prefix=f"release-{version}-", dir=base) as scratch:
