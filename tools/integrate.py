@@ -262,19 +262,35 @@ JVM_LIBS += \\""")
 
     # Hook the common JDK link flags. The launcher and libraries such as
     # libnio can allocate and map files without crossing HotSpot's C++ API.
-    common = Path("make/common") / ("NativeCompilation.gmk" if version == 8
-                                   else "JdkNativeCompilation.gmk")
-    anchor = "ifneq ($(TOOLCHAIN_TYPE), microsoft)" if version == 8 else "include NativeCompilation.gmk"
-    flags = f"""ifndef BLOODY_NATIVE_LINK
-BLOODY_NATIVE_LINK := $(TOPDIR)/build/bloody/native/component.o {wraps}
+    component = "build/bloody/native/component.o"
+    if version == 8:
+        # A flags-only change doesn't cause an 8u relink. Attach the object
+        # to both final link rules (including demos), never static archives.
+        common = Path("make/common/NativeCompilation.gmk")
+        input_text = read(common)
+        for last in ("REAL_MAPFILE", "GEN_MANIFEST"):
+            rule = "$$($1_TARGET) : $$($1_EXPECTED_OBJS) $$($1_RES) $$($1_" + last + ")"
+            input_text = once(input_text, rule,
+                              f"$1_EXTRA_LDFLAGS += $(TOPDIR)/{component} {wraps}\n"
+                              f"    {rule} $(TOPDIR)/{component}")
+        edited[common] = input_text
+        for lib, ldflags in (("jsig", "LFLAGS_JSIG"), ("saproc", "SA_LFLAGS")):
+            path = Path(f"hotspot/make/linux/makefiles/{lib}.make")
+            edited[path] = read(path) + f"""
+{ldflags} += $(GAMMADIR)/../{component} {wraps}
+$(LIB{lib.upper()}): $(GAMMADIR)/../{component}
+"""
+    else:
+        common = Path("make/common/JdkNativeCompilation.gmk")
+        anchor = "include NativeCompilation.gmk"
+        flags = f"""ifndef BLOODY_NATIVE_LINK
+BLOODY_NATIVE_LINK := $(TOPDIR)/{component} {wraps}
 LDFLAGS_JDKLIB += $(BLOODY_NATIVE_LINK)
 LDFLAGS_JDKEXE += $(BLOODY_NATIVE_LINK)
 endif
 
 """
-    input_text = read(common)
-    pos = input_text.index(anchor)
-    edited[common] = input_text[:pos] + flags + input_text[pos:]
+        edited[common] = once(read(common), anchor, flags + anchor)
 
     # Updates may replace a previous generated fragment, never a user's edit.
     record = tree / "build/bloody/native/adapter.json"

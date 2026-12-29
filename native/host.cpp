@@ -103,8 +103,8 @@ void bj_host_zero(Word dest, Word bytes) {
 
 void bj_host_nomem() { errno = ENOMEM; }
 
-// --wrap applies only at the libjvm link, never to the system or other
-// processes. __real_* goes straight to the original ABI without recursing.
+// --wrap applies to direct references in each linked JDK component.
+// __real_* goes straight to the original ABI without recursing.
 void* __real_malloc(size_t);
 void* __real_calloc(size_t, size_t);
 void* __real_realloc(void*, size_t);

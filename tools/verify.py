@@ -77,7 +77,7 @@ def verify(version, home, scratch):
 
     cpu = "-XX:ActiveProcessorCount=2"
     version_text = invoke("java", cpu, "-version")
-    require("BloodyJava" in version_text or "Bloody-Java" in version_text or version == 8,
+    require("BloodyJava" in version_text or "Bloody-Java" in version_text,
             "Missing build identity: " + version_text)
     receipt["runtime"] = version_text.strip().splitlines()[-3:]
     sources = [p for p in (ROOT / "tests").glob("*.java")

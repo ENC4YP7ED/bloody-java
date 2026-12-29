@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Keep the application's working directory and argument vector independent of
+# the install path. Run one unchanged Java 8 JAR on every selected image.
+set -euo pipefail
+ulimit -c 0
+root=$(cd "$(dirname "$0")/.." && pwd)
+launcher="$root/bloody-java"
+work=$(mktemp -d "${TMPDIR:-/tmp}/bloody-launcher.XXXXXXXX")
+trap 'rm -rf -- "$work"' EXIT
+cd "$work"
+unset JDK_JAVA_OPTIONS _JAVA_OPTIONS JAVA_TOOL_OPTIONS JDK_ALTERNATE_VM BLOODY_JAVA_STATS BLOODY_JAVA_COMPONENTS
+if (($# == 0)); then set -- 8 11 16 21 25; fi
+if [[ $1 == 8 ]]; then
+    "$launcher" 8 --tool javac -J-XX:ActiveProcessorCount=2 -d . "$root/examples/MemoryTour.java"
+else
+    "$launcher" "$1" --tool javac -J-XX:ActiveProcessorCount=2 --release 8 -Xlint:-options -d . "$root/examples/MemoryTour.java"
+fi
+"$launcher" "$1" --tool jar -J-XX:ActiveProcessorCount=2 cfe "Memory Tour.jar" MemoryTour MemoryTour.class
+for version in "$@"; do
+    home=$("$launcher" "$version" --home)
+    (cd "$home"; sha256sum --quiet -c bloody.sha256)
+    args=(-XX:ActiveProcessorCount=2 -Xmx32m -jar "Memory Tour.jar" 'two words * -Xmx7m')
+    "$launcher" --stats "$version" "${args[@]}" > app.out 2> stats.txt
+    grep -Fxq 'argument=two words * -Xmx7m' app.out
+    grep -Eq '^BLOODY_JAVA .*trace=[1-9][0-9]*/' stats.txt
+    grep -Eq 'checksum 66649344$' app.out
+    tail -n 1 app.out
+    rc=0
+    "$launcher" "$version" "${args[@]}" 37 > /dev/null 2> quiet.txt || rc=$?
+    [[ $rc == 37 && ! -s quiet.txt ]]
+done
+if "$launcher" 17 -version > /dev/null 2>&1; then exit 1; fi
+if "$launcher" "$1" --tool ../java > /dev/null 2>&1; then exit 1; fi
+echo 'PASS JAR, image digests, arguments, diagnostics and process status'
