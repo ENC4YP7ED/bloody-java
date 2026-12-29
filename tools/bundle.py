@@ -2,6 +2,7 @@
 """Package a clean source revision and all five verified JDKs for Linux x86-64."""
 import argparse
 import gzip
+import json
 import mmap
 import os
 from pathlib import Path
@@ -12,6 +13,7 @@ import tarfile
 import tempfile
 
 import integrity
+from report import image_identity
 from verify import ROOT, VERSIONS, require
 
 NAME = "bloody-java-0.1.0"
@@ -29,7 +31,7 @@ def metadata(info):
     return info
 
 
-def package(home, destination, direct):
+def package(home, destination, direct, checks=None):
     home = home.resolve(strict=True)
     destination = destination.resolve()
     destination.mkdir(parents=True, exist_ok=True)
@@ -45,6 +47,12 @@ def package(home, destination, direct):
         if output.exists() or output.is_symlink():
             raise FileExistsError(f"Choose an empty package directory. Already present: {output}")
     run("git", "diff", "--quiet", "HEAD", cwd=ROOT)
+    receipts = {}
+    if checks is not None:
+        records = json.loads(checks.read_text())
+        receipts = {record["version"]: record for record in records}
+        require(len(records) == len(VERSIONS) and set(receipts) == set(VERSIONS),
+                "Check report must cover each release exactly once")
     files = [os.fsdecode(name) for name in subprocess.check_output(
         ["git", "ls-files", "-z"], cwd=ROOT).split(b"\0") if name]
     require("README.md" in files and "bloody-java" in files, "Incomplete source checkout")
@@ -66,6 +74,7 @@ def package(home, destination, direct):
                 size = sum(p.stat().st_size for p in image.rglob("*") if p.is_file())
                 require(size <= 768 * 2**20, f"Unexpected image size: {image}")
                 integrity.verify_files(image, buffer if direct else None)
+                image_identity(image, v, receipts.get(v))
 
             run("git", "archive", "--prefix=bloody-java/", "--format=tar.gz",
                 "-o", stage / SOURCE, "HEAD", cwd=ROOT)
@@ -111,5 +120,6 @@ if __name__ == "__main__":
     parser.add_argument("--root", type=Path, default=ROOT / "dist")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--direct", action="store_true")
+    parser.add_argument("--checks", type=Path, help="Require a matching complete ./check report")
     args = parser.parse_args()
-    package(args.root, args.output, args.direct)
+    package(args.root, args.output, args.direct, args.checks)

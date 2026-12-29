@@ -84,6 +84,13 @@ To provide tools locally, set `BLOOD` to a Blood 0.0.23 executable, `BOOT_JDK_8`
 
 Use `--work` for a scratch directory without spaces, `--jobs` for compile parallelism (default 2) and `--output` for a fresh image directory. Existing images are refused. Budget at least 18 GiB of free build space. On moon the build uses the mounted sdb data drive, requires 125 GiB free before starting and reserves 110 GiB while compiling. Elsewhere the defaults are `build-work` and `dist`. Each release uses a private checkout and is published only after relocation and verification.
 
-A clean Git checkout can generate the binary and source archives with `python3 tools/bundle.py --output /path/to/empty-directory`. The JDKs include their upstream license and notice files. Source revisions and the adapter are included for rebuilding. Keep the corresponding upstream sources and license obligations in view before redistributing modified JDKs.
+To package a clean Git checkout, verify all five images together and give the packager the resulting report. It checks each VM, source revision, counter set and file manifest against the report. On filesystems without direct I/O, omit `--direct` in both commands.
+
+```bash
+./check --direct --report /path/to/checks.json
+python3 tools/bundle.py --direct --checks /path/to/checks.json --output /path/to/empty-directory
+```
+
+The JDKs include their upstream license and notice files. Source revisions and the adapter are included for rebuilding. Keep the corresponding upstream sources and license obligations in view before redistributing modified JDKs.
 
 Olivia

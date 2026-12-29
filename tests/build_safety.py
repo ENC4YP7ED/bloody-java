@@ -104,17 +104,43 @@ class BuildSafety(unittest.TestCase):
                     publish.publish(25, source, root)
             self.assertEqual(list(root.iterdir()), [source])
 
+    def example_image(self, root):
+        image = root / "jdk-25"
+        jvm = image / "lib/server/libjvm.so"
+        jvm.parent.mkdir(parents=True)
+        jvm.write_bytes(b"vm")
+        (image / "bloody.version").write_text("25\n")
+        (image / "bloody.sha256").write_text("initial")
+        receipt = {"version": 25, "openjdk_commit": PINS[25], "libjvm_sha256": integrity.digest(jvm),
+                   "native_binaries": 1, "blood_release": "0.0.23",
+                   "verified": {"counters": dict.fromkeys(verify.FIELDS, [1, 1])}}
+        (image / "bloody.json").write_text(json.dumps(receipt))
+        return image, receipt
+
+    def test_packaging_rejects_stale_or_changed_images(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            image, receipt = self.example_image(Path(tmp))
+            checked = dict(receipt, manifest_sha256=integrity.digest(image / "bloody.sha256"))
+            self.assertEqual(report.image_identity(image, 25, checked), receipt)
+            for key in ("openjdk_commit", "libjvm_sha256", "manifest_sha256"):
+                with self.subTest(key=key), self.assertRaises(RuntimeError):
+                    report.image_identity(image, 25, {**checked, key: "invalid"})
+            with self.assertRaisesRegex(RuntimeError, "source or release"):
+                report.image_identity(image, 21)
+            (image / "lib/server/libjvm.so").write_bytes(b"changed")
+            with self.assertRaisesRegex(RuntimeError, "VM digest"):
+                report.image_identity(image, 25)
+            del receipt["verified"]["counters"]["metadata"]
+            (image / "bloody.json").write_text(json.dumps(receipt))
+            with self.assertRaisesRegex(RuntimeError, "counter ABI"):
+                report.image_identity(image, 25)
+
     def test_report_does_not_replace_previous_result_on_drift(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            image = root / "jdk-25"
-            jvm = image / "lib/server/libjvm.so"
-            jvm.parent.mkdir(parents=True)
-            jvm.write_bytes(b"changed")
-            receipt = {"version": 25, "openjdk_commit": PINS[25], "libjvm_sha256": "0"*64}
-            (image / "bloody.json").write_text(json.dumps(receipt))
+            _, receipt = self.example_image(root)
             log = root / "memory.json"
-            log.write_text(json.dumps([receipt]))
+            log.write_text(json.dumps([{**receipt, "libjvm_sha256": "0" * 64}]))
             destination = root / "report.json"
             destination.write_text("unchanged")
             with self.assertRaisesRegex(RuntimeError, "changed during verification"):
