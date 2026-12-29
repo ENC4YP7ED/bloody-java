@@ -6,6 +6,9 @@
 #include <cstdlib>
 #include <cstring>
 #include <malloc.h>
+#ifdef BLOODY_COMPONENT
+#include <dlfcn.h>
+#endif
 #include <sys/mman.h>
 #include <sys/types.h>
 
@@ -32,6 +35,10 @@ bool stats;
 __attribute__((constructor)) void enable_statistics() {
     const char* value = getenv("BLOODY_JAVA_STATS");
     stats = value && strcmp(value, "1") == 0;
+#ifdef BLOODY_COMPONENT
+    const char* all = getenv("BLOODY_JAVA_COMPONENTS");
+    stats = stats && all && strcmp(all, "1") == 0;
+#endif
 }
 }  // namespace
 
@@ -45,6 +52,9 @@ void bj_host_stat(Word event, Word amount) {
 }
 
 // Called explicitly at VM shutdown, while standard streams are still intact.
+#ifdef BLOODY_COMPONENT
+__attribute__((destructor))
+#endif
 void bj_report() {
     if (!stats) return;
     char line[2048];
@@ -56,7 +66,17 @@ void bj_report() {
         if (n <= 0 || static_cast<size_t>(n) >= sizeof(line) - off) __builtin_trap();
         off += n;
     }
+#ifdef BLOODY_COMPONENT
+    // Keep counters local to each library. Some, including the launcher, run
+    // before libjvm is mapped. Do not depend on JVM symbols in that interval.
+    Dl_info info{};
+    if (!dladdr(reinterpret_cast<const void*>(&bj_report), &info) || !info.dli_fname)
+        return;
+    const char* base = strrchr(info.dli_fname, '/');
+    fprintf(stderr, "BLOODY_COMPONENT %s%s\n", base ? base + 1 : info.dli_fname, line);
+#else
     fprintf(stderr, "BLOODY_JAVA%s\n", line);
+#endif
 }
 
 Word bj_host_load(Word slot) {

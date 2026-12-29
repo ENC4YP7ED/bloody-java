@@ -8,12 +8,13 @@ usage() {
     cat <<'HELP'
 Bloody Java for Linux x86-64
 
-  bloody-java [--stats] [8|11|16|21|25] [java arguments...]
-  bloody-java [--stats] [version] --tool javac [compiler arguments...]
+  bloody-java [--stats|--stats=all] [8|11|16|21|25] [java arguments...]
+  bloody-java [--stats|--stats=all] [version] --tool javac [compiler arguments...]
   bloody-java [version] --home
   bloody-java --list
 
 The default is Java 25. --stats prints Blood counters on exit.
+--stats=all includes native libraries and the launcher.
 Use the selected JDK's bin/java directly in an IDE or game launcher.
 HELP
 }
@@ -22,7 +23,8 @@ valid_image() {
         [[ $(<"$images/jdk-$1/bloody.version") == "$1" ]]
 }
 
-if [[ ${1:-} == --stats ]]; then
+if [[ ${1:-} == --stats || ${1:-} == --stats=all ]]; then
+    if [[ $1 == --stats=all ]]; then export BLOODY_JAVA_COMPONENTS=1; fi
     export BLOODY_JAVA_STATS=1
     shift
 fi

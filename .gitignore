@@ -1,5 +1,5 @@
 /dist
-/build
+/build-work/
 __pycache__/
 *.pyc
 hs_err_pid*.log

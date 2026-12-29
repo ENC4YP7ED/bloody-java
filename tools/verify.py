@@ -21,11 +21,11 @@ def require(value, message):
         raise RuntimeError(message)
 
 
-def parse(text):
-    lines = [line for line in text.splitlines() if line.startswith("BLOODY_JAVA ")]
+def parse(text, prefix="BLOODY_JAVA "):
+    lines = [line[len(prefix):] for line in text.splitlines() if line.startswith(prefix)]
     require(len(lines) == 1, "Expected exactly one Blood report, got " + text[-2000:])
     result = {}
-    for pair in lines[0].split()[1:]:
+    for pair in lines[0].split():
         name, values = pair.split("=")
         calls, total = map(int, values.split("/"))
         result[name] = (calls, total)
@@ -37,9 +37,25 @@ def verify(version, home, scratch):
     home = home.resolve()
     vm = home / ("jre/lib/amd64/server" if version == 8 else "lib/server") / "libjvm.so"
     receipt = {"version": version, "libjvm_sha256": hashlib.sha256(vm.read_bytes()).hexdigest()}
+    # Check every shipped ELF, including launchers and non-*.so helpers.
+    # This proves linkage. The Java probes independently check executed paths.
+    elf = []
+    skipped = []
+    for path in home.rglob("*"):
+        if not path.is_file() or path.is_symlink():
+            continue
+        with path.open("rb") as f:
+            if f.read(4) != b"\x7fELF":
+                continue
+            elf.append(str(path.relative_to(home)))
+            marker = b"BLOODY_JAVA%s" if path == vm else b"BLOODY_COMPONENT %s%s"
+            if marker not in f.read():
+                skipped.append(str(path.relative_to(home)))
+    require(elf and not skipped, f"JDK native libraries missing Blood: {skipped}")
+    receipt["native_binaries"] = len(elf)
     env = os.environ.copy()
     for key in ("JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS", "JDK_ALTERNATE_VM",
-                "BLOODY_JAVA_STATS", "CLASSPATH"):
+                "BLOODY_JAVA_STATS", "BLOODY_JAVA_COMPONENTS", "CLASSPATH"):
         env.pop(key, None)
     env.update(JAVA_HOME=str(home), LC_ALL="C", PATH=str(home / "bin") + ":" + env["PATH"])
 
@@ -103,6 +119,15 @@ def verify(version, home, scratch):
     delta = [b - a for a, b in zip(*native)]
     require(240 <= delta[0] and 8300000 <= delta[1] <= 9000000, f"Direct memory bypass: {delta}")
     receipt["direct_delta"] = delta
+
+    env["BLOODY_JAVA_COMPONENTS"] = "1"
+    _, mapped = run("PASS mapped file", "-Xmx48m", "MappedFile")
+    del env["BLOODY_JAVA_COMPONENTS"]
+    nio = parse(mapped, "BLOODY_COMPONENT libnio.so ")
+    require(nio["map"][1] >= 2097152, f"NIO file mapping skipped Blood: {nio}")
+    for component in ("java", "libjava.so", "libjli.so"):
+        parse(mapped, f"BLOODY_COMPONENT {component} ")
+    receipt["nio_map"] = nio["map"]
 
     gc = ["-Xms32m", "-Xmx48m", "-Xmn12m", "-XX:MaxTenuringThreshold=2",
           "-XX:+UnlockDiagnosticVMOptions", "-XX:+VerifyBeforeGC", "-XX:+VerifyAfterGC"]

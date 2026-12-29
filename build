@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Build standalone Linux x86-64 Bloody Java JDKs from pinned sources."""
+import argparse
+from contextlib import chdir
+import os
+from pathlib import Path
+import platform
+import resource
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "tools"))
+import bootstrap
+import guard
+import integrate
+import publish
+
+TAGS = {int(fields[0]): fields[1] for line in (ROOT / "versions.lock").read_text().splitlines()
+        if (fields := line.split()) and not line.startswith("#")}
+MOON = platform.node() == "moon"
+DATA = Path("/mnt/data-sdb/home-x")
+
+
+def check_device(path):
+    if MOON and path.stat().st_dev != DATA.stat().st_dev:
+        raise RuntimeError(f"Choose a location on the sdb data drive, got {path}")
+    if MOON and DATA.stat().st_dev == Path("/").stat().st_dev:
+        raise RuntimeError("The data volume is not mounted")
+    if shutil.disk_usage(path).free < (125 if MOON else 18) * 2**30:
+        raise RuntimeError(f"Insufficient build space on {path}")
+
+
+def run(*cmd, **kwargs):
+    subprocess.run(cmd, check=True, **kwargs)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("versions", nargs="*", type=int, help="Defaults to all five releases")
+    parser.add_argument("--work", type=Path, default=DATA if MOON else Path.cwd() / "build-work")
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--fetch-tools", action="store_true",
+                        help="Fetch missing pinned Blood/boot toolchains and Ubuntu CUPS headers privately")
+    parser.add_argument("--jobs", type=int, default=2)
+    args = parser.parse_args()
+    versions = args.versions or list(TAGS)
+    if len(set(versions)) != len(versions) or any(v not in TAGS for v in versions):
+        parser.error("Choose distinct releases from 8, 11, 16, 21 and 25")
+    if sys.platform != "linux" or platform.machine() != "x86_64" or args.jobs < 1:
+        parser.error("Linux x86-64 and a positive job count are required")
+    if MOON and args.jobs > 3:
+        parser.error("Use no more than three jobs on moon")
+    if sys.version_info < (3, 12):
+        parser.error("Python 3.12+ is required for archive extraction")
+    if not shutil.which("git") or not shutil.which("g++") or not shutil.which("make"):
+        parser.error("Install the OpenJDK Linux build prerequisites first")
+    work = args.work.resolve()
+    if any(c.isspace() for c in str(work)):
+        parser.error("Choose a scratch path without whitespace for OpenJDK")
+    work.mkdir(parents=True, exist_ok=True)
+    check_device(work)
+    if args.output:
+        dest = args.output.resolve()
+    elif MOON:
+        dest = DATA / "bloody-java/dist"
+    else:
+        dest = ROOT / "dist"
+    dest.mkdir(parents=True, exist_ok=True)
+    check_device(dest)
+    if not args.output and dest.resolve() != (ROOT / "dist").resolve():
+        (ROOT / "dist").symlink_to(dest, target_is_directory=True)
+    for version in versions:
+        image = dest / f"jdk-{version}"
+        if image.exists() or image.is_symlink():
+            parser.error(f"{image} already exists. Set --output to a fresh directory.")
+    sensors = list(guard.sensors())
+    if not sensors:
+        if MOON:
+            parser.error("No CPU package sensor")
+        print("No package temperature sensor found", file=sys.stderr)
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+
+    # User environment flags must not turn a bootstrap into a different VM.
+    for key in ("JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS", "JDK_ALTERNATE_VM",
+                "BLOODY_JAVA_STATS", "BLOODY_JAVA_COMPONENTS", "CLASSPATH"):
+        os.environ.pop(key, None)
+    with tempfile.TemporaryDirectory(prefix="bloody-java-build-", dir=work) as directory:
+        base = Path(directory)
+        os.environ.update(TMPDIR=directory, XDG_CACHE_HOME=str(base / "cache"))
+        os.environ["BLOOD"] = str(bootstrap.compiler(base, args.fetch_tools))
+        os.environ["CUPS_ROOT"] = str(bootstrap.cups(base, args.fetch_tools))
+        run(ROOT / "tools/native.sh", base / "core")
+        run(ROOT / "tools/check-native.sh", base / "core")
+        for version in versions:
+            check_device(work)
+            with tempfile.TemporaryDirectory(prefix=f"release-{version}-", dir=base) as scratch:
+                release = Path(scratch)
+                home = bootstrap.boot_jdk(version, release, args.fetch_tools)
+                tree = release / "openjdk"
+                run("git", "-c", "pack.threads=2", "-c", "advice.detachedHead=false",
+                    "clone", "--depth=1", "--single-branch", "--branch", TAGS[version],
+                    f"https://github.com/openjdk/jdk{version}u.git", tree, timeout=600)
+                if subprocess.check_output(["git", "-C", tree, "rev-parse", "HEAD"],
+                                           text=True).strip() != integrate.PINS[version]:
+                    raise RuntimeError("Upstream release does not match versions.lock")
+                with chdir(tree):
+                    run(ROOT / "tools/configure.sh", str(version), home, str(args.jobs), timeout=600)
+                    integrate.integrate(version, tree, base / "core", False)
+                    integrate.integrate(version, tree, base / "core", True)
+                    command = ["make", "CONF=bloody", f"JOBS={args.jobs}"]
+                    if version == 8:
+                        command.append("WARNINGS_ARE_ERRORS=")
+                    status = guard.supervise(command + ["images"], work, 110 if MOON else 4,
+                                             3 * 3600, sensors)
+                    if status:
+                        raise SystemExit(f"JDK {version} build failed ({status})")
+                image = tree / "build/bloody/images" / ("j2sdk-image" if version == 8 else "jdk")
+                publish.publish(version, image, dest)
+
+
+if __name__ == "__main__":
+    main()

@@ -2,6 +2,9 @@
 """Install the Blood adapter in a dedicated, revision-pinned OpenJDK checkout."""
 from argparse import ArgumentParser
 from pathlib import Path
+import hashlib
+import json
+import os
 import re
 import subprocess
 import sys
@@ -257,25 +260,58 @@ JVM_LIBS += $(BLOODY_OBJ)
 JVM_LIBS += \\""")
         edited[make] += "\n$(BUILD_LIBJVM_TARGET): $(BLOODY_OBJ)\n"
 
+    # Hook the common JDK link flags. The launcher and libraries such as
+    # libnio can allocate and map files without crossing HotSpot's C++ API.
+    common = Path("make/common") / ("NativeCompilation.gmk" if version == 8
+                                   else "JdkNativeCompilation.gmk")
+    anchor = "ifneq ($(TOOLCHAIN_TYPE), microsoft)" if version == 8 else "include NativeCompilation.gmk"
+    flags = f"""ifndef BLOODY_NATIVE_LINK
+BLOODY_NATIVE_LINK := $(TOPDIR)/build/bloody/native/component.o {wraps}
+LDFLAGS_JDKLIB += $(BLOODY_NATIVE_LINK)
+LDFLAGS_JDKEXE += $(BLOODY_NATIVE_LINK)
+endif
+
+"""
+    input_text = read(common)
+    pos = input_text.index(anchor)
+    edited[common] = input_text[:pos] + flags + input_text[pos:]
+
+    # Updates may replace a previous generated fragment, never a user's edit.
+    record = tree / "build/bloody/native/adapter.json"
+    old = json.loads(record.read_text()) if record.exists() else {}
+    expected = {}
     changes = {}
-    for rel, text in edited.items():
+
+    def stage(rel, data, original=None):
         dest = tree / rel
-        actual = dest.read_text()
-        if actual not in (originals[rel], text):
-            sys.exit(f"Refusing to overwrite an unrelated edit in {dest}")
-        if actual != text:
-            changes[dest] = text.encode()
+        expected[str(rel)] = hashlib.sha256(data).hexdigest()
+        if dest.is_symlink() or not dest.resolve().is_relative_to(tree):
+            sys.exit(f"Invalid adapter destination: {dest}")
+        if dest.exists():
+            actual = dest.read_bytes()
+            if actual == data:
+                return
+            if actual != original and hashlib.sha256(actual).hexdigest() != old.get(str(rel)):
+                sys.exit(f"Refusing to overwrite an unrelated edit in {dest}")
+        changes[dest] = data
+
+    for rel, text in edited.items():
+        stage(rel, text.encode(), originals[rel].encode())
     for rel, source in [(hs / "runtime/bloody.hpp", ROOT / "native/bloody.hpp"),
                         (hs / "runtime/bloody_abi.h", core / "bloody_abi.h"),
-                        (Path(obj), core / "bloody.o")]:
-        dest = tree / rel
-        if not dest.exists() or dest.read_bytes() != source.read_bytes():
-            changes[dest] = source.read_bytes()
+                        (Path(obj), core / "bloody.o"),
+                        (Path(obj).with_name("component.o"), core / "component.o")]:
+        stage(rel, source.read_bytes())
+    if old != expected:
+        changes[record] = (json.dumps(expected, indent=2, sort_keys=True) + "\n").encode()
     if check and changes:
         sys.exit(f"JDK {version} adapter drift: " + ", ".join(str(p) for p in changes))
     for dest, data in changes.items():
         dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_bytes(data)
+        temp = dest.with_name(dest.name + ".bj-tmp")
+        with temp.open("xb") as stream:
+            stream.write(data)
+        os.replace(temp, dest)
     print(f"JDK {version} at {PINS[version][:12]}: {len(edited)} upstream files, {len(changes)} writes")
 
 
