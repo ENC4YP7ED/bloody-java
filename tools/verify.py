@@ -194,6 +194,20 @@ def verify(version, home, scratch):
         receipt[mode] = {"collections": int(re.search(r"collections=(\d+)", text).group(1)),
                          "counters": stats}
 
+    # 8u's serial collector reads MaxTenuringThreshold directly. AlwaysTenure
+    # alone has different semantics in its parallel and serial collectors.
+    for mode in ("immediate", "survivors"):
+        policy = (["-XX:MaxTenuringThreshold=0", "-XX:PretenureSizeThreshold=8192"]
+                  if mode == "immediate" else ["-XX:MaxTenuringThreshold=15"])
+        if mode == "survivors" and version <= 11:
+            policy += ["-XX:+UnlockExperimentalVMOptions", "-XX:SurvivorAlignmentInBytes=32"]
+        stats, text = run("PASS automatic GC", "-Xms24m", "-Xmx32m", "-Xmn6m",
+                          "-XX:+DisableExplicitGC", "-XX:+UnlockDiagnosticVMOptions",
+                          "-XX:+VerifyBeforeGC", "-XX:+VerifyAfterGC", *policy, "AutomaticGc")
+        require(stats["pressure"][0] >= 4, "No automatic allocation pressure")
+        require((stats["survivor"][0] == 0) == (mode == "immediate"), f"Wrong {mode} policy")
+        require(stats["promote"][0] > 0, "No promotion decisions")
+        receipt[mode] = {key: stats[key][0] for key in ("survivor", "promote", "pressure")}
     stats, text = run("PASS resize heap", "-Xms16m", "-Xmx128m", "-XX:NewRatio=2",
                       "-XX:MinHeapFreeRatio=20", "-XX:MaxHeapFreeRatio=40",
                       "-XX:+UnlockDiagnosticVMOptions", "-XX:+VerifyBeforeGC",
