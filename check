@@ -5,16 +5,19 @@ ulimit -c 0
 root=$(cd "$(dirname "$(readlink -f -- "$0")")" && pwd)
 export BLOODY_JAVA_ROOT="${BLOODY_JAVA_ROOT:-"$root/dist"}"
 report=()
+disk=()
+if [[ ${1:-} == --direct ]]; then disk=(--direct); shift; fi
 if [[ ${1:-} == --report ]]; then
     report=(--report "${2:?pass a JSON report path}")
     shift 2
 fi
 if [[ ${1:-} == --help || ${1:-} == -h ]]; then
-    echo 'Usage: ./check [--report FILE] [8 11 16 21 25]'
+    echo 'Usage: ./check [--direct] [--report FILE] [8 11 16 21 25]'
     echo 'Checks all five JDKs by default. Requires Python 3.12+, GCC and GNU coreutils.'
     exit 0
 fi
 python3 "$root/tests/build_safety.py"
+python3 "$root/tools/integrity.py" --root "$BLOODY_JAVA_ROOT" "${disk[@]}" "$@"
 python3 "$root/tools/verify.py" --root "$BLOODY_JAVA_ROOT" "${report[@]}" "$@"
 "$root/tools/launcher-test.sh" "$@"
 "$root/tools/interop-test.sh" "$@"

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Verify a relocated JDK in private staging, then publish by directory rename."""
 from argparse import ArgumentParser
-import hashlib
 import json
 from pathlib import Path
 import shutil
 import tempfile
 
 import verify
+import integrity
 from integrate import PINS
 
 
@@ -23,10 +23,13 @@ def publish(version, image, dest):
     with tempfile.TemporaryDirectory(dir=dest, prefix=f".jdk-{version}-") as tmp:
         staged = Path(tmp) / "image"
         shutil.copytree(image, staged, symlinks=True)
-        for link in staged.rglob("*"):
-            if link.is_symlink() and (link.readlink().is_absolute() or
-                                      not link.resolve(strict=True).is_relative_to(staged)):
-                raise RuntimeError(f"External runtime dependency: {link}")
+        files = integrity.inventory(staged)
+        if files != integrity.inventory(image.resolve()):
+            raise RuntimeError("The copy changed the runtime file inventory")
+        for name in sorted(files):
+            if integrity.digest(image / name) != integrity.digest(staged / name):
+                raise RuntimeError(f"Copy mismatch: {name}")
+        integrity.archives(staged, files)
         receipt = verify.verify(version, staged, Path(tmp))
         receipt["openjdk_commit"] = PINS[version]
         receipt["blood_release"] = "0.0.23"
@@ -35,9 +38,7 @@ def publish(version, image, dest):
         hashes = []
         for f in sorted(staged.rglob("*")):
             if f.is_file() and not f.is_symlink():
-                with f.open("rb") as stream:
-                    digest = hashlib.file_digest(stream, "sha256").hexdigest()
-                hashes.append(f"{digest}  {f.relative_to(staged)}\n")
+                hashes.append(f"{integrity.digest(f)}  {f.relative_to(staged)}\n")
         (staged / "bloody.sha256").write_text("".join(hashes))
         staged.rename(target)
     print(f"Verified and published {target}: {len(hashes)} files, "

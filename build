@@ -115,7 +115,7 @@ def main():
                 with chdir(tree):
                     run(ROOT / "tools/configure.sh", str(version), home, str(args.jobs), timeout=600)
                     integrate.integrate(version, tree, base / "core", False)
-                    integrate.integrate(version, tree, base / "core", True)
+                    run(ROOT / "tools/audit-source.py", str(version), tree, base / "core", timeout=600)
                     command = ["make", "CONF=bloody", f"JOBS={args.jobs}"]
                     if version == 8:
                         command.append("WARNINGS_ARE_ERRORS=")

@@ -7,11 +7,14 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import publish
 import verify
+import integrity
 
 
 class BuildSafety(unittest.TestCase):
@@ -40,6 +43,52 @@ class BuildSafety(unittest.TestCase):
         for fake in ("PASS heap", "BLOODY_JAVA serial=0/0", "BLOODY_COMPONENT libnio.so map=1/10"):
             with self.assertRaises(RuntimeError):
                 verify.parse(fake)
+
+    def test_bad_zip_member_with_matching_outer_hash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "example.jar"
+            with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_STORED) as jar:
+                jar.writestr("payload", b"before")
+            path.write_bytes(path.read_bytes().replace(b"before", b"broken"))
+            (root / "bloody.sha256").write_text(f"{integrity.digest(path)}  example.jar\n")
+            with self.assertRaisesRegex(RuntimeError, "Bad archive entry"):
+                integrity.verify_files(root)
+
+    def test_inventory_must_be_complete(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "file"
+            path.write_bytes(b"good")
+            entry = f"{integrity.digest(path)}  file\n"
+            manifest = root / "bloody.sha256"
+            manifest.write_text(entry + entry)
+            with self.assertRaisesRegex(RuntimeError, "Invalid checksum"):
+                integrity.verify_files(root)
+            manifest.write_text(entry)
+            (root / "extra").write_bytes(b"")
+            with self.assertRaisesRegex(RuntimeError, "unexpected files"):
+                integrity.verify_files(root)
+            (root / "extra").unlink()
+            path.unlink()
+            with self.assertRaisesRegex(RuntimeError, "Missing"):
+                integrity.verify_files(root)
+
+    def test_reject_changed_copy_before_execution(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "image"
+            source.mkdir()
+            (source / "file").write_bytes(b"good")
+
+            def faulty_copy(src, target, **kwargs):
+                target.mkdir()
+                (target / "file").write_bytes(b"oops")
+
+            with mock.patch.object(publish.shutil, "copytree", faulty_copy):
+                with self.assertRaisesRegex(RuntimeError, "Copy mismatch"):
+                    publish.publish(25, source, root)
+            self.assertEqual(list(root.iterdir()), [source])
 
     def test_interrupted_guard_terminates_process_group(self):
         # Exercise the actual guard without requiring a hardware sensor.

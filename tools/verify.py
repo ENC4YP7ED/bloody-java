@@ -82,6 +82,10 @@ def verify(version, home, scratch):
     require("BloodyJava" in version_text or "Bloody-Java" in version_text,
             "Missing build identity: " + version_text)
     receipt["runtime"] = version_text.strip().splitlines()[-3:]
+    if version != 8:
+        result = invoke("jimage", "-J" + cpu, "-J-Xmx256m", "verify", home / "lib/modules")
+        require("jimage:" in result and "ERROR" not in result, result[-1800:])
+        receipt["jimage_verified"] = True
     sources = [p for p in (ROOT / "tests").glob("*.java")
                if (version >= 21 or p.name != "VirtualStacks.java") and
                (version >= 25 or p.name != "ForeignArena.java")]
