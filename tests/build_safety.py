@@ -58,6 +58,20 @@ class BuildSafety(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 verify.parse(fake)
 
+    def test_jlink_cannot_reintroduce_an_old_vm(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            name = "lib/server/libjvm.so"
+            (home / name).parent.mkdir(parents=True)
+            (home / name).write_bytes(b"\x7fELFcurrent")
+            (home / "jmods").mkdir()
+            with zipfile.ZipFile(home / "jmods/java.base.jmod", "w") as archive:
+                archive.writestr(name, b"\x7fELFprevious")
+            with self.assertRaisesRegex(RuntimeError, "differs from installed"):
+                verify.verify_module_natives(home, {name})
+            (home / name).write_bytes(b"\x7fELFprevious")
+            self.assertEqual(verify.verify_module_natives(home, {name}), 1)
+
     def test_bad_zip_member_with_matching_outer_hash(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

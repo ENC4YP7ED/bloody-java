@@ -9,6 +9,7 @@ import re
 import resource
 import subprocess
 import tempfile
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSIONS = (8, 11, 16, 21, 25)
@@ -33,6 +34,30 @@ def parse(text, prefix="BLOODY_JAVA "):
         result[name] = (calls, total)
     require(list(result) == FIELDS, "Unexpected report format: " + lines[0])
     return result
+
+
+def verify_module_natives(home, binaries):
+    # jlink consumes the binaries embedded in the modules. A correct installed
+    # VM alone cannot establish that a reduced runtime gets the same code.
+    seen = set()
+    for path in sorted((home / "jmods").glob("*.jmod")):
+        with zipfile.ZipFile(path) as module:
+            for entry in module.infolist():
+                name = entry.filename
+                if not name.startswith(("bin/", "lib/")):
+                    continue
+                with module.open(entry) as stream:
+                    if stream.read(4) != b"\x7fELF":
+                        continue
+                require(name in binaries and name not in seen,
+                        f"Unexpected or duplicate module binary: {path.name} {name}")
+                with module.open(entry) as archived, (home / name).open("rb") as installed:
+                    require(hashlib.file_digest(archived, "sha256").digest() ==
+                            hashlib.file_digest(installed, "sha256").digest(),
+                            f"Module binary differs from installed copy: {path.name} {name}")
+                seen.add(name)
+    require(seen == binaries, f"Native binaries missing from modules: {sorted(binaries - seen)}")
+    return len(seen)
 
 
 def verify_regions(run, receipt):
@@ -78,6 +103,8 @@ def verify(version, home, scratch):
                 skipped.append(str(path.relative_to(home)))
     require(elf and not skipped, f"JDK native libraries missing Blood: {skipped}")
     receipt["native_binaries"] = len(elf)
+    if version != 8:
+        receipt["matching_module_binaries"] = verify_module_natives(home, set(elf))
     env = os.environ.copy()
     for key in ("JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS", "JDK_ALTERNATE_VM",
                 "BLOODY_JAVA_STATS", "BLOODY_JAVA_COMPONENTS", "CLASSPATH"):
