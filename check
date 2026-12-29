@@ -3,7 +3,8 @@
 set -euo pipefail
 ulimit -c 0
 root=$(cd "$(dirname "$(readlink -f -- "$0")")" && pwd)
-export BLOODY_JAVA_ROOT="${BLOODY_JAVA_ROOT:-"$root/dist"}"
+BLOODY_JAVA_ROOT=$(readlink -f -- "${BLOODY_JAVA_ROOT:-"$root/dist"}")
+export BLOODY_JAVA_ROOT
 report=
 disk=()
 if [[ ${1:-} == --direct ]]; then disk=(--direct); shift; fi

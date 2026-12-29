@@ -1,0 +1,14 @@
+<project name="bloody-java" default="run">
+    <target name="run">
+        <mkdir dir="classes"/>
+        <javac srcdir="src" destdir="classes" includeantruntime="false" encoding="UTF-8"/>
+        <jar destfile="memory tour.jar" basedir="classes">
+            <manifest>
+                <attribute name="Main-Class" value="MemoryTour"/>
+            </manifest>
+        </jar>
+        <java jar="memory tour.jar" fork="true" failonerror="true" maxmemory="32m">
+            <jvmarg value="-XX:ActiveProcessorCount=2"/>
+        </java>
+    </target>
+</project>

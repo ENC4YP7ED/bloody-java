@@ -69,6 +69,8 @@ python3 tools/upstream-test.py 21 /path/to/jdk21u --report upstream-21.json
 
 The upstream runner compiles unchanged test sources, applies the relevant VM options and records the source hashes. This is a focused selection of individual programs. It does not run the full jtreg suite.
 
+For an offline application test, run `tools/ant-test.sh` with Apache Ant installed. Set `ANT_LIB` if `ant.jar` and `ant-launcher.jar` are outside `/usr/share/java`. Ant compiles and packages the demo separately on each JDK. The script checks the bytecode version, the child application's result and Blood activity in both VMs.
+
 ## Build from source
 
 The build uses [pinned OpenJDK tags and revisions](versions.lock) and Blood 0.0.23. It requires a Linux x86-64 toolchain with Python 3.12+, GCC/G++, GNU make, binutils, Git, Bash, Autoconf, zip, unzip, CUPS headers including raster support, FreeType, fontconfig, ALSA and the X11 development headers. The [OpenJDK build guide](https://github.com/openjdk/jdk25u/blob/d748fac9683a445a8d76c40f132a83604df82efb/doc/building.md) covers the platform packages.
