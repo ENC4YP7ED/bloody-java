@@ -24,6 +24,15 @@ A compiler can place thousands of small objects in a scratch region after obtain
 
 GNU link-time wrapping covers direct references to malloc, calloc, realloc, free, aligned allocation, string duplication, trimming, mmap and mmap64, mprotect, munmap and madvise. Blood checks requests and dispatches to ABI-compatible primitives. For example, a failed resize leaves the old allocation intact. Native addresses stay compatible with ordinary JNI and C ownership rules. JNI code using NewByteArray enters the managed allocator. A private malloc inside an external shared object does not enter it.
 
+The [linkage audit](../tools/audit-linkage.py) checks more than the presence of the adapter. Run it with the native object directory built by the same compiler and options as the JDKs.
+
+```bash
+tools/native.sh /path/to/private-output
+python3 tools/audit-linkage.py /path/to/private-output --report linkage.json
+```
+
+In each ELF file the direct calls and jumps from `.text` to the 13 libc primitives must match the layout of the adapter's `__real_*` relocations. The comparison uses offsets relative to the first call, so linking at a different address is harmless. An extra direct `malloc` call or a direct reference to libc's `strdup` fails the audit. It also reports the highest versioned glibc symbol. This static check targets the GNU x86-64 build. It cannot see indirect calls through runtime-resolved addresses, prove that a call executed or cover external libraries.
+
 ## Interpret the counters
 
 Each field uses `calls/total`. All values are per process or per native component. A field such as `concurrent=200000/7200000` means 200,000 successful concurrent reservations occupying 7,200,000 bytes cumulatively. It does not measure live heap, unique objects, peak usage or resident memory.
