@@ -22,6 +22,14 @@ from integrate import PINS
 
 
 class BuildSafety(unittest.TestCase):
+    def test_command_line_helpers_are_executable(self):
+        helpers = [ROOT / name for name in ("bloody-java", "build", "check")]
+        helpers.extend(p for p in (ROOT / "tools").iterdir()
+                       if p.is_file() and p.read_bytes().startswith(b"#!"))
+        for path in helpers:
+            with self.subTest(path=path.name):
+                self.assertTrue(os.access(path, os.X_OK), str(path))
+
     def test_build_temperature_uses_lowest_package_maximum(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
