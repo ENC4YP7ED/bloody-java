@@ -170,13 +170,16 @@ def verify(version, home, scratch):
         receipt["foreign_arenas"] = 16
 
     env["BLOODY_JAVA_COMPONENTS"] = "1"
-    _, mapped = run("PASS mapped file", "-Xmx48m", "MappedFile")
+    _, mapped = run("PASS mapped file and direct slices released", "-Xmx48m", "MappedFile")
     del env["BLOODY_JAVA_COMPONENTS"]
     nio = parse(mapped, "BLOODY_COMPONENT libnio.so ")
-    require(nio["map"][1] >= 2097152, f"NIO file mapping skipped Blood: {nio}")
+    require(nio["map"] == nio["unmap"] == (1, 2097152),
+            f"Unbalanced NIO mapping or release: {nio}")
     for component in ("java", "libjava.so", "libjli.so"):
         parse(mapped, f"BLOODY_COMPONENT {component} ")
     receipt["nio_map"] = nio["map"]
+    receipt["nio_unmap"] = nio["unmap"]
+    receipt["direct_and_mapped_views_released"] = True
 
     gc = ["-Xms32m", "-Xmx48m", "-Xmn12m", "-XX:MaxTenuringThreshold=2",
           "-XX:+UnlockDiagnosticVMOptions", "-XX:+VerifyBeforeGC", "-XX:+VerifyAfterGC"]
