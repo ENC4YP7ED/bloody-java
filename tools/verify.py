@@ -13,7 +13,8 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 VERSIONS = (8, 11, 16, 21, 25)
 FIELDS = ("serial concurrent miss reset survivor promote plan trace move clear "
-          "pressure malloc realloc free map protect unmap advise tenure young old trim").split()
+          "pressure malloc realloc free map protect unmap advise tenure young old trim "
+          "metadata code arena").split()
 
 
 def require(value, message):
@@ -32,6 +33,29 @@ def parse(text, prefix="BLOODY_JAVA "):
         result[name] = (calls, total)
     require(list(result) == FIELDS, "Unexpected report format: " + lines[0])
     return result
+
+
+def verify_regions(run, receipt):
+    # Identical class bytes, with a distinct loader and compiled body for
+    # every instance. Only the payload is compiled, reducing startup noise.
+    readings = []
+    for count in (4, 68):
+        stats, text = run(f"PASS regions {count}", "-Xms32m", "-Xmx128m", "-Xbatch",
+                          "-XX:-TieredCompilation", "-XX:CompileThreshold=100",
+                          "-XX:+PrintCompilation", "-XX:CompileCommand=compileonly,RegionPayload.applyAsInt",
+                          "RegionProbe", count)
+        compiled = re.findall(r"\sRegionPayload::applyAsInt .*bytes", text)
+        require(len(compiled) >= count, f"Only {len(compiled)} of {count} payloads compiled")
+        readings.append(stats)
+    regions = {}
+    for name in ("metadata", "code", "arena"):
+        calls, size = (b - a for a, b in zip(readings[0][name], readings[1][name]))
+        require(calls >= 32 and size >= 2048, f"{name} suballocation bypass: {calls}/{size}")
+        regions[name] = [calls, size]
+    receipt["extra_64_classes"] = regions
+    run("PASS metaspace recovery", "-Xms32m", "-Xmx128m", "-XX:+ClassUnloading",
+        "-XX:MaxMetaspaceSize=24m", "RegionProbe", "exhaust")
+    receipt["metaspace_recovery"] = True
 
 
 def verify(version, home, scratch):
@@ -123,6 +147,7 @@ def verify(version, home, scratch):
                 f"{mode}: expected 200000 extra allocations, observed {delta}")
         receipt[mode + "_delta"] = delta
 
+    verify_regions(run, receipt)
     native = []
     for count in (8, 264):
         stats, _ = run("PASS direct", "-Xint", "-Xms32m", "-Xmx48m",
@@ -213,7 +238,7 @@ def main():
         reports.append(info)
         print(f"PASS {v}   objects (int/JIT) {info['interpreter_delta'][0]}/{info['jit_delta'][0]}"
               f"   direct +{info['direct_delta'][1]} B   collections {info['verified']['collections']}"
-              "   heap + direct OOM recovered", flush=True)
+              "   heap, direct and metadata OOM recovered", flush=True)
     if args.report:
         args.report.write_text(json.dumps(reports, indent=2) + "\n")
 

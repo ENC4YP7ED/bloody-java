@@ -9,35 +9,12 @@ import re
 import subprocess
 import sys
 
+from edits import include, method, once
+from regions import region_allocators
+
 ROOT = Path(__file__).resolve().parents[1]
 PINS = {int(fields[0]): fields[2] for line in (ROOT / "versions.lock").read_text().splitlines()
         if (fields := line.split()) and not line.startswith("#")}
-
-
-def once(text, anchor, replacement):
-    if text.count(anchor) != 1:
-        sys.exit(f"Expected exactly one occurrence of {anchor!r}, found {text.count(anchor)}")
-    return text.replace(anchor, replacement)
-
-
-def method(text, signature, body):
-    """The selected upstream functions end with an unindented brace."""
-    if text.count(signature) != 1:
-        sys.exit("Unexpected upstream method: " + signature)
-    start = text.index("{", text.index(signature))
-    end = text.index("\n}", start)
-    return text[:start + 1] + "\n" + body.strip("\n") + text[end:]
-
-
-def include(text):
-    if '#include "runtime/bloody.hpp"' in text:
-        return text
-    # Keep precompiled.hpp first. In an inline header stay within the guard.
-    line = '#include "precompiled.hpp"'
-    if line in text:
-        return once(text, line, line + '\n#include "runtime/bloody.hpp"')
-    pos = text.index("#include ")
-    return text[:pos] + '#include "runtime/bloody.hpp"\n' + text[pos:]
 
 
 def sizing(version, hs, shared, serial, read, edited):
@@ -232,6 +209,7 @@ def integrate(version, tree, core, check):
     edited[target] = include(once(read(target), f"Copy::fill_to_aligned_words({zero});",
                                   f"bloody_clear({zero});"))
 
+    region_allocators(version, hs, read, edited)
     sizing(version, hs, shared, serial, read, edited)
     young = serial / "defNewGeneration.cpp"
     edited[young] = include(once(read(young), "old->age() < tenuring_threshold()",
@@ -304,6 +282,10 @@ void {cls}::follow_stack() {{
 
     wraps = " ".join("-Wl,--wrap=" + f for f in (ROOT / "native/wrap.txt").read_text().split())
     obj = "build/bloody/native/bloody.o"
+    # New component bytes must invalidate all link commands, even when the
+    # list of wrapped functions did not change.
+    component_id = hashlib.sha256((core / "component.o").read_bytes()).hexdigest()[:20]
+    component = f"build/bloody/native/component-{component_id}.o"
     if version == 8:
         # CHECK_JNI_RETURN_0 checks for an exception *before* its expression.
         # Check the result of makePlatformString before SetObjectArrayElement
@@ -330,7 +312,6 @@ JVM_LIBS += \\""")
 
     # Hook the common JDK link flags. The launcher and libraries such as
     # libnio can allocate and map files without crossing HotSpot's C++ API.
-    component = "build/bloody/native/component.o"
     if version == 8:
         # A flags-only change doesn't cause an 8u relink. Attach the object
         # to both final link rules (including demos), never static archives.
@@ -384,7 +365,7 @@ endif
     for rel, source in [(hs / "runtime/bloody.hpp", ROOT / "native/bloody.hpp"),
                         (hs / "runtime/bloody_abi.h", core / "bloody_abi.h"),
                         (Path(obj), core / "bloody.o"),
-                        (Path(obj).with_name("component.o"), core / "component.o")]:
+                        (Path(component), core / "component.o")]:
         stage(rel, source.read_bytes())
     if old != expected:
         changes[record] = (json.dumps(expected, indent=2, sort_keys=True) + "\n").encode()

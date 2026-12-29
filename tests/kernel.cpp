@@ -116,6 +116,25 @@ static void sizing() {
     }
 }
 
+static void regions() {
+    assert(bj_metadata(8, 32, 24) == 32);
+    assert(bj_metadata(8, 32, 25) == UINT64_MAX);
+    assert(bj_metadata(0, 0, 0) == 0);
+    assert(bj_metadata(8, 7, 0) == UINT64_MAX);
+    assert(bj_metadata(0, UINT64_MAX, 1) == UINT64_MAX);
+    assert(bj_code(120, 8, 128) == 1 && bj_code(121, 8, 128) == 2);
+    assert(!bj_code(1, 1, 0) && !bj_code(UINT64_MAX, 1, 64));
+    assert(!bj_code(UINT64_MAX - 10, 1, 64) && !bj_code(1ULL << 31, 0, 1));
+    assert(bj_code_end(4, 8, 4) == 8 && !bj_code_end(4, 8, 5));
+    assert(!bj_code_end(UINT64_MAX, UINT64_MAX, 1));
+    assert(bj_fit(3, 3, 3) == 2 && bj_fit(3, 4, 5) == 1);
+    assert(!bj_fit(3, 5, 5) && !bj_fit(3, 2, 4));
+    assert(bj_arena(32, 64, 32) == 64 && bj_arena(32, 64, 0) == 32);
+    assert(!bj_arena(32, 64, UINT64_MAX) && !bj_arena(64, 63, 1));
+    assert(bj_tail(64, 48, 16) && !bj_tail(64, 48, 15));
+    assert(!bj_tail(64, 65, UINT64_MAX) && !bj_tail(0, 0, 0));
+}
+
 static void native_memory() {
     char* complete = strdup("bloody java");
     assert(complete && strcmp(complete, "bloody java") == 0);
@@ -155,6 +174,7 @@ int main() {
     concurrent_heap();
     collection();
     sizing();
+    regions();
     native_memory();
     bj_report();
     puts("PASS native ABI, 32768 unique reservations, tracing, GC policy, storage, pages");

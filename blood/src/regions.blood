@@ -1,0 +1,60 @@
+namespace bloody
+
+// Metaspace and code-cache cursors are element counts. They can start at zero.
+// Distinguish a failed allocation from a valid empty metadata request.
+@c_fn("bj_metadata", signal_safe: true)
+pub fn metadata(used: u64, committed: u64, words: u64) -> u64 needs { Host } {
+    let invalid: u64 = 18446744073709551615
+    if committed > invalid / 8 || used > committed || words > committed - used { return invalid }
+    Host.stat(22, words * 8)
+    used + words
+}
+
+// Count the code header before rounding. Never wrap a large request to a
+// smaller segment count. HotSpot's later minimum block length still applies.
+@c_fn("bj_code", signal_safe: true)
+pub fn code(bytes: u64, header: u64, unit: u64) -> u64 needs { Host } {
+    let limit: u64 = 18446744073709551615
+    if unit == 0 || bytes > limit - header { return 0 }
+    let raw = bytes + header
+    let padding = unit - 1
+    if raw == 0 || raw > limit - padding { return 0 }
+    let count = (raw + padding) / unit
+    // CodeHeap applies CodeCacheMinBlockLength with a signed int cast.
+    if count > 2147483647 { return 0 }
+    Host.stat(23, count * unit)
+    count
+}
+
+// An exact fit wins immediately. Otherwise prefer the smallest candidate
+// that improves on the best size seen so far.
+@c_fn("bj_fit", signal_safe: true)
+pub fn fit(request: u64, candidate: u64, best: u64) -> u64 needs { Host } {
+    if request == 0 || candidate < request { return 0 }
+    if candidate == request { return 2 }
+    if candidate < best { return 1 }
+    0
+}
+
+@c_fn("bj_code_end", signal_safe: true)
+pub fn code_end(used: u64, committed: u64, count: u64) -> u64 needs { Host } {
+    if count == 0 || used > committed || count > committed - used { return 0 }
+    used + count
+}
+
+// Thread-confined HotSpot arenas are byte ranges. Some versions shrink an
+// in-place allocation without rounding, so preserve the supplied byte count.
+@c_fn("bj_arena", signal_safe: true)
+pub fn arena(top: u64, limit: u64, bytes: u64) -> u64 needs { Host } {
+    if top == 0 || top > limit || bytes > limit - top { return 0 }
+    Host.stat(24, bytes)
+    top + bytes
+}
+
+// An arena can give back the last block immediately. Earlier allocations
+// remain part of the chunk until the associated resource mark is popped.
+@c_fn("bj_tail", signal_safe: true)
+pub fn tail(top: u64, block: u64, bytes: u64) -> u64 needs { Host } {
+    if block != 0 && block <= top && bytes == top - block { return 1 }
+    0
+}

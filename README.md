@@ -39,9 +39,10 @@ Set `BLOODY_JAVA_ROOT` to an alternate directory containing `jdk-8`, `jdk-11`, e
 
 - Placement of ordinary Java objects and arrays in the serial heap, including atomic allocation under contention and clearing new storage.
 - Collection work queues, survivor selection, promotion thresholds, compaction destinations, object relocation, generation sizing and the actions taken after an allocation fails.
+- Class metadata placement inside Metaspace chunks, code-cache segment sizing and free-block selection, plus HotSpot arena placement, in-place resizing and last-block release checks.
 - Direct calls from HotSpot and the shipped JDK binaries to the [wrapped native allocation and page APIs](native/wrap.txt). This includes direct buffers, native reallocation and NIO file mappings.
 
-**The boundary matters.** HotSpot still supplies Serial GC's safepoints, root discovery, object layouts, barriers, reference processing and pointer repairs. The native adapter uses libc and the kernel for the underlying storage, copies and page operations. Private allocations inside external JNI libraries, the dynamic loader, libc internals and unrelated processes stay outside Blood's control. The JIT can eliminate allocations entirely.
+**The boundary matters.** HotSpot still supplies Serial GC's safepoints, root discovery, object layouts, barriers, reference processing and pointer repairs. It owns the region structures, synchronization, class unloading and thread lifecycle. The native adapter uses libc and the kernel for the underlying storage, copies and page operations. Private allocations inside external JNI libraries, the dynamic loader, libc internals and unrelated processes stay outside Blood's control. The JIT can eliminate allocations entirely.
 
 The builds use **Serial GC with thread-local allocation buffers disabled** so materialized heap allocations reach Blood. Remove competing collector flags and `-XX:+UseTLAB` from existing launch profiles. Full collections stop application threads. Allocation-heavy or multithreaded workloads can be slower. This is an experimental runtime, with no TCK certification or performance guarantee.
 
@@ -55,7 +56,7 @@ The builds use **Serial GC with thread-local allocation buffers disabled** so ma
 ./check --direct --report disk-verified.json
 ```
 
-The check suite requires Python 3.12+, GCC, Bash and GNU core utilities. It verifies the file inventory, archive CRCs, module images, launcher behavior, interpreter and JIT allocation counts, JNI references, class unloading, concurrent heap pressure, compaction, heap resizing, native buffers and recovery from heap and direct-memory exhaustion. It also exercises virtual threads on 21 and 25 and foreign arenas and compact headers on 25. The optional `--direct` pass requires a filesystem that supports Linux direct I/O. It independently compares disk reads with SHA-256 manifests.
+The check suite requires Python 3.12+, GCC, Bash and GNU core utilities. It verifies the file inventory, archive CRCs, module images, launcher behavior, interpreter and C1/C2 allocation counts, JNI references, class loading and unloading, concurrent heap pressure, compaction, heap resizing, native buffers and recovery from heap, Metaspace and direct-memory exhaustion. It also exercises virtual threads on 21 and 25 and foreign arenas and compact headers on 25. The optional `--direct` pass requires a filesystem that supports Linux direct I/O. It independently compares disk reads with SHA-256 manifests.
 
 ## Build from source
 

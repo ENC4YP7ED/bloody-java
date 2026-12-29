@@ -26,7 +26,8 @@ struct Counter {
 constexpr const char* names[] = {
     "serial", "concurrent", "miss", "reset", "survivor", "promote",
     "plan", "trace", "move", "clear", "pressure", "malloc", "realloc",
-    "free", "map", "protect", "unmap", "advise", "tenure", "young", "old", "trim"
+    "free", "map", "protect", "unmap", "advise", "tenure", "young", "old", "trim",
+    "metadata", "code", "arena"
 };
 constexpr size_t events = sizeof(names) / sizeof(*names);
 Counter counters[events];

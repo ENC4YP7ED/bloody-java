@@ -8,7 +8,15 @@ On a miss, the VM enters its allocation slow path. Blood chooses the sequence of
 
 For young collections, Blood computes the promotion threshold from the actual survivor age histogram. It chooses whether each copied object fits the destination survivor space. For a full collection, Blood drains normal marking work before each large-array chunk. HotSpot visits references according to the object's type. Blood computes destination bounds, handles overlapping moves and commits the live prefix. The VM maintains forwarding headers, adjusts pointers and updates remembered sets. Blood also computes the young generation target and the old generation capacity bounds. HotSpot applies the requested changes under its heap lock and retains its gradual shrink behavior.
 
-The three Blood sources cover [allocation and collection](../blood/src/memory.blood), [sizing and tenuring](../blood/src/policy.blood) and [native allocation and mapping](../blood/src/native.blood). The [adapter generator](../tools/integrate.py) accounts for release-specific source layouts. Running it with `--check` compares the generated patch and object files without writing.
+The Blood sources cover [allocation and collection](../blood/src/memory.blood), [sizing and tenuring](../blood/src/policy.blood), [VM regions](../blood/src/regions.blood) and [native allocation and mapping](../blood/src/native.blood). The [adapter generator](../tools/integrate.py) accounts for release-specific source layouts. Running it with `--check` compares the generated patch and object files without writing.
+
+## Inside reserved regions
+
+A compiler can place thousands of small objects in a scratch region after obtaining a single underlying allocation. The [region adapters](../tools/regions.py) call Blood again inside that region.
+
+- A Metaspace chunk in Java 8 or 11 stores its top as a pointer. Blood works in word offsets from the bottom. Java 16 and later supply the used and committed word counts, which can be smaller than the reserved range.
+- The code heap asks Blood to round a compiled body plus its header to whole segments, select exact or better-fitting free blocks and bound new placements by the committed segment count. HotSpot updates the segment map and free-list links. Java 8 also retains its separate reserve for critical compilations.
+- Each thread's arena supplies a byte cursor and a limit. Blood checks the remaining range, identifies the last allocation for in-place release or resize, and hands an exhausted arena back to the VM to acquire a new chunk. HotSpot still owns resource marks, chunk lists and lock ordering.
 
 ## Native calls
 
@@ -33,6 +41,9 @@ Each field uses `calls/total`. All values are per process or per native componen
 | `malloc`, `realloc` | Bytes requested through native allocation and resizing after size checks |
 | `free`, `trim` | Non-null frees and requested allocator padding in bytes, respectively |
 | `map`, `protect`, `unmap`, `advise` | Requested byte ranges for the corresponding OS calls |
+| `metadata` | Bytes placed through Metaspace chunk cursors |
+| `code` | Code requests including header and segment rounding, before minimum-block padding |
+| `arena` | Bytes placed or resized within HotSpot arenas |
 
 Native request counts include operations the OS or allocator can decline. Several operations can touch the same memory. Adding the byte totals across fields double-counts storage. A forced process kill can prevent shutdown diagnostics.
 
@@ -41,5 +52,5 @@ Native request counts include operations the OS or allocator can decline. Severa
 1. Build the native object with `tools/native.sh /path/to/private-output` and run `tools/check-native.sh /path/to/private-output`. These tests check cursor contention, overflow, exact-fit decisions, sizing boundaries, tracing order, overlapping compaction and native ABI behavior.
 2. Run `./build --fetch-tools` for the affected releases. The source audit verifies tracked upstream blobs and the exact generated adapter bytes against the locked revision.
 3. Run `./check --report result.json`. The differential test increases a workload by 100,000 iterations. Each iteration retains one object and one byte array. Both interpreted and compiled runs must observe about 200,000 extra reservations, with bounded startup noise. Direct buffers and native resizing have separate byte-delta tests.
-4. Verify the same Java 8 JAR and native JNI consumer on all five releases. The suite checks global and weak references, primitive-array critical sections, native-created arrays, 96 unloadable classes, object graphs, reference queues, identity hashes, resizing and recovery after memory exhaustion.
+4. Verify the same Java 8 JAR and native JNI consumer on all five releases. The suite checks global and weak references, primitive-array critical sections, native-created arrays, 96 unloadable classes, object graphs, reference queues, identity hashes, resizing and recovery after memory exhaustion. A separate probe compares 4 and 68 isolated class loaders, checks the compilation log for every payload method, and measures the additional metadata, code and arena activity.
 5. Extract the kit to a fresh directory, check its SHA256SUMS, then rerun the suite there. This catches accidental dependencies on the original checkout and paths containing whitespace.
