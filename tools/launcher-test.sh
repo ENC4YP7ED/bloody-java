@@ -28,7 +28,13 @@ for version in "$@"; do
     rc=0
     "$launcher" "$version" "${args[@]}" 37 > /dev/null 2> quiet.txt || rc=$?
     [[ $rc == 37 && ! -s quiet.txt ]]
+    "$launcher" --stats "$version" --demo > demo.out 2> demo.stats
+    grep -Eq 'checksum 66649344$' demo.out
+    [[ $(grep -c '^BLOODY_JAVA ' demo.stats) == 1 ]]
+    "$launcher" --stats=all "$version" -XX:ActiveProcessorCount=2 -version > /dev/null 2> all.stats
+    grep -q '^BLOODY_COMPONENT java ' all.stats
+    grep -q '^BLOODY_JAVA ' all.stats
 done
 if "$launcher" 17 -version > /dev/null 2>&1; then exit 1; fi
 if "$launcher" "$1" --tool ../java > /dev/null 2>&1; then exit 1; fi
-echo 'PASS JAR, image digests, arguments, diagnostics and process status'
+echo 'PASS JAR, demo, image digests, arguments, diagnostics and process status'
