@@ -113,6 +113,14 @@ def integrate(version, tree, core, check):
             originals[rel] = git("show", "HEAD:" + str(rel)).decode()
         return edited.get(rel, originals[rel])
 
+    if version == 16:
+        # Recent glibc declares uabs(int). Keep 16u's private overload set
+        # together so the compiler still uses HotSpot's signed-min handling.
+        paths = git("grep", "-l", "-w", "uabs", "HEAD", "--", "src/hotspot").decode()
+        for line in paths.splitlines():
+            path = Path(line.removeprefix("HEAD:"))
+            edited[path] = re.sub(r"\buabs\(", "hotspot_uabs(", read(path))
+
     args = hs / "runtime/arguments.cpp"
     guard = """
   // Every materialized object must pass through bj_reserve. Reject a
