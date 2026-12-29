@@ -81,7 +81,8 @@ def verify(version, home, scratch):
             "Missing build identity: " + version_text)
     receipt["runtime"] = version_text.strip().splitlines()[-3:]
     sources = [p for p in (ROOT / "tests").glob("*.java")
-               if version >= 21 or p.name != "VirtualStacks.java"]
+               if (version >= 21 or p.name != "VirtualStacks.java") and
+               (version >= 25 or p.name != "ForeignArena.java")]
     classes = scratch / "compiled classes"
     classes.mkdir()
     invoke("javac", "-J" + cpu, "-J-Xmx256m", "-d", classes, *sorted(sources))
@@ -119,6 +120,18 @@ def verify(version, home, scratch):
     delta = [b - a for a, b in zip(*native)]
     require(240 <= delta[0] and 8300000 <= delta[1] <= 9000000, f"Direct memory bypass: {delta}")
     receipt["direct_delta"] = delta
+
+    resize = []
+    for count in (2, 18):
+        stats, _ = run("PASS resize", "-Xint", "-Xms24m", "-Xmx48m", "NativeResize", count)
+        resize.append(stats["realloc"])
+    delta = [b - a for a, b in zip(*resize)]
+    require(32 <= delta[0] and 33554432 <= delta[1] < 34000000, f"Native resize bypass: {delta}")
+    receipt["realloc_delta"] = delta
+    if version >= 25:
+        stats, _ = run("PASS foreign arena", "-Xint", "-Xms24m", "-Xmx48m", "ForeignArena")
+        require(stats["malloc"][1] >= 16 * 1024 ** 2, "Native arena allocations were not counted")
+        receipt["foreign_arenas"] = 16
 
     env["BLOODY_JAVA_COMPONENTS"] = "1"
     _, mapped = run("PASS mapped file", "-Xmx48m", "MappedFile")
