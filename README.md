@@ -2,6 +2,10 @@
 
 Five complete OpenJDKs with a memory manager written in [Blood](https://github.com/anomalyco/blood). Existing Java classes and JARs run unchanged. The memory code is linked into each JDK, so launching its `bin/java` directly works too.
 
+**[Download the Linux x86-64 kit](https://github.com/ENC4YP7ED/bloody-java/releases/download/v0.1.0/bloody-java-0.1.0-linux-x86_64.tar.gz)** · [All release files](https://github.com/ENC4YP7ED/bloody-java/releases/tag/v0.1.0) · [Verification](verification/README.md)
+
+This experimental build uses Serial GC with TLABs disabled. Try the demo before changing a launcher profile. No system Java setting needs to change.
+
 | Selector | OpenJDK release |
 | --- | --- |
 | `8` | 8u514 b01 |
@@ -14,7 +18,15 @@ The binaries target **Linux x86-64**. The build host runs Ubuntu 26.04 with glib
 
 ## Run
 
-Extract the Linux archive and enter its `bloody-java` directory. For a source checkout, [build the JDKs](#build-from-source) first.
+Download the Linux kit and [SHA256SUMS](https://github.com/ENC4YP7ED/bloody-java/releases/download/v0.1.0/SHA256SUMS) into an empty directory. The [checksums in Git](verification/v0.1.0.sha256) provide a second copy. Check for an `OK` result before extracting.
+
+```bash
+sha256sum --check --ignore-missing SHA256SUMS
+tar -xzf bloody-java-0.1.0-linux-x86_64.tar.gz
+cd bloody-java
+```
+
+For a source checkout, [build the JDKs](#build-from-source) first. Inside the kit or the built checkout, run the launcher directly.
 
 ```bash
 ./bloody-java --list
@@ -97,6 +109,6 @@ To package a clean Git checkout, verify all five images together and give the pa
 python3 tools/bundle.py --direct --checks /path/to/checks.json --output /path/to/empty-directory
 ```
 
-The JDKs include their upstream license and notice files. Source revisions and the adapter are included for rebuilding. Keep the corresponding upstream sources and license obligations in view before redistributing modified JDKs.
+The [full source archive](https://github.com/ENC4YP7ED/bloody-java/releases/download/v0.1.0/bloody-java-0.1.0-full-source.tar) includes the five pinned OpenJDK repositories and the Bloody Java source. See [distribution and rebuilding](DISTRIBUTION.md) for the local-source build, modifications and license notices.
 
 Olivia
