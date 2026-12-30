@@ -22,6 +22,32 @@ from integrate import PINS
 
 
 class BuildSafety(unittest.TestCase):
+    def test_direct_probe_distinguishes_startup_noise_from_missing_payloads(self):
+        def measure(errors, missed_calls=0):
+            samples = iter(errors)
+
+            def run(message, *args):
+                count, block = args[-2:]
+                self.assertEqual(message, f"PASS direct count={count} capacity={count * block}")
+                calls, size = 8000 + count, 3_500_000 + count * block
+                if count == 264:
+                    calls -= missed_calls
+                    size += next(samples)
+                return {"malloc": (calls, size)}, message
+
+            receipt = {}
+            verify.verify_direct(run, receipt)
+            return receipt
+
+        measured = measure([-98_228, 0, 115_804])
+        self.assertEqual([256, 64 * 1024**2], measured["direct_delta"])
+        self.assertEqual(3, len(measured["direct_probe"]["samples"]))
+        for errors, missed in [([0, 0, -262_144], 1), ([-200_000] * 3, 1),
+                               ([0] * 3, 256), ([262_144] * 3, 0)]:
+            with self.subTest(errors=errors, missed=missed):
+                with self.assertRaisesRegex(RuntimeError, "Direct allocation mismatch"):
+                    measure(errors, missed)
+
     def test_command_line_helpers_are_executable(self):
         helpers = [ROOT / name for name in ("bloody-java", "build", "check")]
         helpers.extend(p for p in (ROOT / "tools").iterdir()

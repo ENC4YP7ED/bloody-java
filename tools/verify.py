@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import resource
+from statistics import median
 import subprocess
 import tempfile
 import zipfile
@@ -81,6 +82,31 @@ def verify_regions(run, receipt):
     run("PASS metaspace recovery", "-Xms32m", "-Xmx128m", "-XX:+ClassUnloading",
         "-XX:MaxMetaspaceSize=24m", "RegionProbe", "exhaust")
     receipt["metaspace_recovery"] = True
+
+
+def verify_direct(run, receipt):
+    # Shutdown counters include native JVM startup and teardown. Identical
+    # Java 11 invocations varied by 115,804 bytes. Hold the Java pool to an
+    # exact count and use a payload larger than twice that measured noise.
+    block = 256 * 1024
+    small, large = 8, 264
+    expected = (large - small) * block
+    samples = []
+    for _ in range(3):
+        readings = []
+        for count in (small, large):
+            stats, _ = run(f"PASS direct count={count} capacity={count * block}",
+                           "-Xint", "-Xms32m", "-Xmx48m", "-XX:MaxDirectMemorySize=80m",
+                           "NativeCount", count, block)
+            readings.append(stats["malloc"])
+        samples.append([b - a for a, b in zip(*readings)])
+    delta = [median(column) for column in zip(*samples)]
+    require(all(calls >= 240 and abs(n - expected) < block for calls, n in samples) and
+            abs(delta[1] - expected) < block // 2,
+            f"Direct allocation mismatch, expected +{expected} bytes, observed {samples}")
+    receipt["direct_delta"] = delta
+    receipt["direct_probe"] = {"counts": [small, large], "bytes_per_buffer": block,
+                               "exact_pool_capacity_delta": expected, "samples": samples}
 
 
 def verify(version, home, scratch):
@@ -187,14 +213,7 @@ def verify(version, home, scratch):
         receipt[mode + "_delta"] = delta
 
     verify_regions(run, receipt)
-    native = []
-    for count in (8, 264):
-        stats, _ = run("PASS direct", "-Xint", "-Xms32m", "-Xmx48m",
-                       "-XX:MaxDirectMemorySize=16m", "NativeCount", count)
-        native.append(stats["malloc"])
-    delta = [b - a for a, b in zip(*native)]
-    require(240 <= delta[0] and 8300000 <= delta[1] <= 9000000, f"Direct memory bypass: {delta}")
-    receipt["direct_delta"] = delta
+    verify_direct(run, receipt)
 
     resize = []
     for count in (2, 18):
