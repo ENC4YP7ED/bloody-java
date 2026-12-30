@@ -56,9 +56,8 @@ def check_component(path, expected):
 
 
 def audit(home, objects):
-    count = 0
+    glibc = {}
     jvms = []
-    highest = ()
     for path in sorted(home.rglob("*")):
         if path.is_symlink() or not path.is_file():
             continue
@@ -69,10 +68,13 @@ def audit(home, objects):
         if vm:
             jvms.append(path)
         obj = objects["bloody.o" if vm else "component.o"]
-        highest = max(highest, check_component(path, obj["relative_offsets"]))
-        count += 1
-    require(count > 1 and len(jvms) == 1, f"Unexpected VM inventory in {home}")
-    return {"native_binaries": count, "max_glibc_symbol": ".".join(map(str, highest)),
+        glibc[path] = check_component(path, obj["relative_offsets"])
+    require(len(glibc) > 1 and len(jvms) == 1, f"Unexpected VM inventory in {home}")
+    highest = max(glibc.values())
+    return {"native_binaries": len(glibc), "max_glibc_symbol": ".".join(map(str, highest)),
+            "libjvm_max_glibc_symbol": ".".join(map(str, glibc[jvms[0]])),
+            "binaries_with_max_glibc_symbol": [str(p.relative_to(home))
+                                               for p in glibc if glibc[p] == highest],
             "libjvm_sha256": digest(jvms[0]), "manifest_sha256": digest(home / "bloody.sha256")}
 
 
@@ -92,6 +94,8 @@ if __name__ == "__main__":
         record = audit(args.root / f"jdk-{v}", objects)
         results[v] = record
         print(f"PASS JDK {v}  {record['native_binaries']} binaries  "
-              f"{len(PRIMITIVES)} direct libc calls each  GLIBC_{record['max_glibc_symbol']}", flush=True)
+              f"{len(PRIMITIVES)} direct libc calls each  "
+              f"VM GLIBC_{record['libjvm_max_glibc_symbol']}  JDK GLIBC_{record['max_glibc_symbol']}",
+              flush=True)
     if args.report:
         args.report.write_text(json.dumps({"objects": objects, "images": results}, indent=2) + "\n")

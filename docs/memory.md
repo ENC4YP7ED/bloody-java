@@ -31,7 +31,7 @@ tools/native.sh /path/to/private-output
 python3 tools/audit-linkage.py /path/to/private-output --report linkage.json
 ```
 
-In each ELF file the direct calls and jumps from `.text` to the 13 libc primitives must match the layout of the adapter's `__real_*` relocations. The comparison uses offsets relative to the first call, so linking at a different address is harmless. An extra direct `malloc` call or a direct reference to libc's `strdup` fails the audit. It also reports the highest versioned glibc symbol. This static check targets the GNU x86-64 build. It cannot see indirect calls through runtime-resolved addresses, prove that a call executed or cover external libraries.
+In each ELF file the direct calls and jumps from `.text` to the 13 libc primitives must match the layout of the adapter's `__real_*` relocations. The comparison uses offsets relative to the first call, so linking at a different address is harmless. An extra direct `malloc` call or a direct reference to libc's `strdup` fails the audit. It reports the highest versioned glibc symbol for the VM, the highest for the whole JDK and the files responsible for that result. This static check targets the GNU x86-64 build. It cannot see indirect calls through runtime-resolved addresses, prove that a call executed or cover external libraries.
 
 ## Interpret the counters
 

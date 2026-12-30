@@ -10,7 +10,7 @@ Five complete OpenJDKs with a memory manager written in [Blood](https://github.c
 | `21` | 21.0.13.1+2 |
 | `25` | 25.0.5.1+2 |
 
-The binaries target **Linux x86-64**. The build host runs Ubuntu 26.04 with glibc 2.43. These builds reference glibc symbols up to 2.38. Compatibility with other distributions is untested.
+The binaries target **Linux x86-64**. The build host runs Ubuntu 26.04 with glibc 2.43. All five VMs reference glibc symbols up to 2.38. The complete **Java 21** JDK also uses glibc 2.42 symbols in `lib/lible.so`, the terminal library in `jdk.internal.le`. The other four JDKs reference symbols up to 2.38. These are observed symbol versions. Compatibility with other distributions is untested.
 
 ## Run
 
