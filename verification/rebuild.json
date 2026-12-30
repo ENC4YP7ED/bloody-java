@@ -1,0 +1,18 @@
+{
+  "version": 25,
+  "incremental": {
+    "libjvm_sha256": "7fa8a710bec560bf49c3ba1eb2d5a74fa81a7589620260a2b309bfe4b2a7b019",
+    "gnu_build_id": "be4cb4ef240581b8899ef4fcd4bc5029e3ca22a6",
+    "build_timestamp": "2026-12-29T21:37:52Z",
+    "text_size": 14137314,
+    "text_sha256": "65f740cecd046758be20a8b68f2ed9cc2fda67f9fa0d61a77c3437d669840bfa"
+  },
+  "clean": {
+    "libjvm_sha256": "c830e3ccdc2d9c30a5c12341fd5104862a9d4a68aeff758ffc10d9861d360fb3",
+    "gnu_build_id": "5804e0918dc8bd6421401a582ece5edc892a7015",
+    "build_timestamp": "2026-12-29T23:11:42Z",
+    "text_size": 14137314,
+    "text_sha256": "65f740cecd046758be20a8b68f2ed9cc2fda67f9fa0d61a77c3437d669840bfa"
+  },
+  "match_except_gnu_build_id_and_build_timestamp": true
+}

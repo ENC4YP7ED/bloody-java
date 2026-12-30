@@ -49,6 +49,8 @@ The builds use **Serial GC with thread-local allocation buffers disabled** so ma
 
 ## Observe and verify
 
+The [0.1.0 verification report](verification/README.md) lists the measured allocations, heap resizing, native linkage and test results for each packaged JDK.
+
 `--stats` emits one `BLOODY_JAVA` line on normal VM exit. `--stats=all` adds per-library and launcher reports. The counters are off by default. For direct invocation, set `BLOODY_JAVA_STATS=1` and optionally `BLOODY_JAVA_COMPONENTS=1`. See the [implementation and counter guide](docs/memory.md) for units and interpretation.
 
 ```bash

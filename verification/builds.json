@@ -1,0 +1,47 @@
+[
+  {
+    "version": 8,
+    "openjdk_commit": "4a152652d752aa0221cc5a5c3438a51a5160e870",
+    "unmodified_entries": 48134,
+    "adapter_files": 27,
+    "compiler": "0.0.23 (#304e45c1, store vintage #ce5d0f30)",
+    "callbacks": 20,
+    "host_imports": 10
+  },
+  {
+    "version": 11,
+    "openjdk_commit": "8404542c8c9d0df7eedb7e511f2a02c17585a8b2",
+    "unmodified_entries": 68400,
+    "adapter_files": 23,
+    "compiler": "0.0.23 (#304e45c1, store vintage #ce5d0f30)",
+    "callbacks": 20,
+    "host_imports": 10
+  },
+  {
+    "version": 16,
+    "openjdk_commit": "3b56f0b15cee132d6366e8ec03e05c918a42b4f1",
+    "unmodified_entries": 66430,
+    "adapter_files": 29,
+    "compiler": "0.0.23 (#304e45c1, store vintage #ce5d0f30)",
+    "callbacks": 20,
+    "host_imports": 10
+  },
+  {
+    "version": 21,
+    "openjdk_commit": "7a7090bd432d6e8b4e6106593957513a84e7add4",
+    "unmodified_entries": 69032,
+    "adapter_files": 22,
+    "compiler": "0.0.23 (#304e45c1, store vintage #ce5d0f30)",
+    "callbacks": 20,
+    "host_imports": 10
+  },
+  {
+    "version": 25,
+    "openjdk_commit": "d748fac9683a445a8d76c40f132a83604df82efb",
+    "unmodified_entries": 69961,
+    "adapter_files": 20,
+    "compiler": "0.0.23 (#304e45c1, store vintage #ce5d0f30)",
+    "callbacks": 20,
+    "host_imports": 10
+  }
+]
