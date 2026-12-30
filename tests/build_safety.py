@@ -160,7 +160,7 @@ class BuildSafety(unittest.TestCase):
         (image / "bloody.version").write_text("25\n")
         (image / "bloody.sha256").write_text("initial")
         receipt = {"version": 25, "openjdk_commit": PINS[25], "libjvm_sha256": integrity.digest(jvm),
-                   "native_binaries": 1, "blood_release": "0.0.23",
+                   "native_binaries": 1, "blood_release": "0.0.28",
                    "verified": {"counters": dict.fromkeys(verify.FIELDS, [1, 1])}}
         (image / "bloody.json").write_text(json.dumps(receipt))
         return image, receipt

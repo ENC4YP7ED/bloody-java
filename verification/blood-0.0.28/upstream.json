@@ -1,0 +1,316 @@
+[
+  {
+    "version": 8,
+    "openjdk_commit": "4a152652d752aa0221cc5a5c3438a51a5160e870",
+    "tests": {
+      "Basic": {
+        "source": "jdk/test/java/lang/ref/Basic.java",
+        "sha256": "e8128302001ffc15469721a8ec9420e8cb9e36be748a060b6e8819941aec2066",
+        "options": [
+          "-XX:ActiveProcessorCount=2",
+          "-Xmx64m"
+        ],
+        "exit_status": 0
+      },
+      "EnqueuePollRace": {
+        "source": "jdk/test/java/lang/ref/EnqueuePollRace.java",
+        "sha256": "d41c77a1a3381d432caa6a8e1aeb709830b20c444d7709a18bb52cb5696f7b64",
+        "options": [
+          "-XX:ActiveProcessorCount=2",
+          "-Xmx10M"
+        ],
+        "exit_status": 0
+      },
+      "PhantomReferentClearing": {
+        "source": "jdk/test/java/lang/ref/PhantomReferentClearing.java",
+        "sha256": "d151df17a01ba3b9ec5d74844ae356c966ba619cefa7f404b294391309ded884",
+        "options": [
+          "-XX:ActiveProcessorCount=2",
+          "-Xmx64m"
+        ],
+        "exit_status": 0
+      },
+      "ReferenceEnqueue": {
+        "source": "jdk/test/java/lang/ref/ReferenceEnqueue.java",
+        "sha256": "8e08256493d94a31b02a8bb26d3086f256473f5fadc441bf0eb12f2e28476445",
+        "options": [
+          "-XX:ActiveProcessorCount=2",
+          "-Xmx64m"
+        ],
+        "exit_status": 0
+      },
+      "ReferenceEnqueuePending": {
+        "source": "jdk/test/java/lang/ref/ReferenceEnqueuePending.java",
+        "sha256": "aff975ca00035ccb7530eb1a222ada030dfea50f1afc7282291b8fc822e025a5",
+        "options": [
+          "-XX:ActiveProcessorCount=2",
+          "-Xmx64m"
+        ],
+        "exit_status": 0
+      },
+      "DirectBufferAllocTest": {
+        "source": "jdk/test/java/nio/Buffer/DirectBufferAllocTest.java",
+        "sha256": "cc5712a802db27b9faffa58e90a6b8b8b426f5f881e87d781fa6c2839a558e95",
+        "options": [
+          "-XX:ActiveProcessorCount=2",
+          "-XX:MaxDirectMemorySize=128m",
+          "-Xmx64m"
+        ],
+        "exit_status": 0
+      }
+    },
+    "libjvm_sha256": "4dc556f9b5c22b2395a54c3d44df36c6d7084c752620fbc59554ea419a179dab"
+  },
+  {
+    "version": 11,
+    "openjdk_commit": "8404542c8c9d0df7eedb7e511f2a02c17585a8b2",
+    "tests": {
+      "Basic": {
+        "source": "test/jdk/java/lang/ref/Basic.java",
+        "sha256": "e8128302001ffc15469721a8ec9420e8cb9e36be748a060b6e8819941aec2066",
+        "options": [
+          "-XX:ActiveProcessorCount=2",
+          "-Xmx64m"
+        ],
+        "exit_status": 0
+      },
+      "EnqueuePollRace": {
+        "source": "test/jdk/java/lang/ref/EnqueuePollRace.java",
+        "sha256": "d41c77a1a3381d432caa6a8e1aeb709830b20c444d7709a18bb52cb5696f7b64",
+        "options": [
+          "-XX:ActiveProcessorCount=2",
+          "-Xmx10M"
+        ],
+        "exit_status": 0
+      },
+      "PhantomReferentClearing": {
+        "source": "test/jdk/java/lang/ref/PhantomReferentClearing.java",
+        "sha256": "d151df17a01ba3b9ec5d74844ae356c966ba619cefa7f404b294391309ded884",
+        "options": [
+          "-XX:ActiveProcessorCount=2",
+          "-Xmx64m"
+        ],
+        "exit_status": 0
+      },
+      "ReferenceEnqueue": {
+        "source": "test/jdk/java/lang/ref/ReferenceEnqueue.java",
+        "sha256": "eb766227304d6947ec063ca73702b614a3a9dcbdfed43c78a39caa9def6d4c1c",
+        "options": [
+          "-XX:ActiveProcessorCount=2",
+          "-Xmx64m"
+        ],
+        "exit_status": 0
+      },
+      "ReferenceEnqueuePending": {
+        "source": "test/jdk/java/lang/ref/ReferenceEnqueuePending.java",
+        "sha256": "a39133382970c8c3b95f8d7376196e483bb205f0780ace219b6ea04add540442",
+        "options": [
+          "-XX:ActiveProcessorCount=2",
+          "-Xmx64m"
+        ],
+        "exit_status": 0
+      },
+      "DirectBufferAllocTest": {
+        "source": "test/jdk/java/nio/Buffer/DirectBufferAllocTest.java",
+        "sha256": "7b1649aabbdb65a391aa2592c4943eb13c1abab432899c981576dea3bc51e5fb",
+        "options": [
+          "-XX:ActiveProcessorCount=2",
+          "-XX:MaxDirectMemorySize=128m",
+          "-XX:-ExplicitGCInvokesConcurrent",
+          "-Xmx64m"
+        ],
+        "exit_status": 0
+      }
+    },
+    "libjvm_sha256": "8cc6bcefeb87fc633eb4dfa6bf255a304540f64e67edd4bf56ae9a1f2524bd8f"
+  },
+  {
+    "version": 16,
+    "openjdk_commit": "3b56f0b15cee132d6366e8ec03e05c918a42b4f1",
+    "tests": {
+      "Basic": {
+        "source": "test/jdk/java/lang/ref/Basic.java",
+        "sha256": "e8128302001ffc15469721a8ec9420e8cb9e36be748a060b6e8819941aec2066",
+        "options": [
+          "-XX:ActiveProcessorCount=2",
+          "-Xmx64m"
+        ],
+        "exit_status": 0
+      },
+      "EnqueuePollRace": {
+        "source": "test/jdk/java/lang/ref/EnqueuePollRace.java",
+        "sha256": "d41c77a1a3381d432caa6a8e1aeb709830b20c444d7709a18bb52cb5696f7b64",
+        "options": [
+          "-XX:ActiveProcessorCount=2",
+          "-Xmx10M"
+        ],
+        "exit_status": 0
+      },
+      "PhantomReferentClearing": {
+        "source": "test/jdk/java/lang/ref/PhantomReferentClearing.java",
+        "sha256": "d151df17a01ba3b9ec5d74844ae356c966ba619cefa7f404b294391309ded884",
+        "options": [
+          "-XX:ActiveProcessorCount=2",
+          "-Xmx64m"
+        ],
+        "exit_status": 0
+      },
+      "ReferenceEnqueue": {
+        "source": "test/jdk/java/lang/ref/ReferenceEnqueue.java",
+        "sha256": "5f12326e721202f218caf7d2d58e39427a3f5fe6a1574eabd55aea2d87a31dbe",
+        "options": [
+          "-XX:ActiveProcessorCount=2",
+          "-Xmx64m"
+        ],
+        "exit_status": 0
+      },
+      "ReferenceEnqueuePending": {
+        "source": "test/jdk/java/lang/ref/ReferenceEnqueuePending.java",
+        "sha256": "a39133382970c8c3b95f8d7376196e483bb205f0780ace219b6ea04add540442",
+        "options": [
+          "-XX:ActiveProcessorCount=2",
+          "-Xmx64m"
+        ],
+        "exit_status": 0
+      },
+      "DirectBufferAllocTest": {
+        "source": "test/jdk/java/nio/Buffer/DirectBufferAllocTest.java",
+        "sha256": "7b1649aabbdb65a391aa2592c4943eb13c1abab432899c981576dea3bc51e5fb",
+        "options": [
+          "-XX:ActiveProcessorCount=2",
+          "-XX:MaxDirectMemorySize=128m",
+          "-XX:-ExplicitGCInvokesConcurrent",
+          "-Xmx64m"
+        ],
+        "exit_status": 0
+      }
+    },
+    "libjvm_sha256": "8158a0e0bb375fa9479990daa2c2cd869c3010ac2cb771ee298670484de8d835"
+  },
+  {
+    "version": 21,
+    "openjdk_commit": "7a7090bd432d6e8b4e6106593957513a84e7add4",
+    "tests": {
+      "Basic": {
+        "source": "test/jdk/java/lang/ref/Basic.java",
+        "sha256": "e8128302001ffc15469721a8ec9420e8cb9e36be748a060b6e8819941aec2066",
+        "options": [
+          "-XX:ActiveProcessorCount=2",
+          "-Xmx64m"
+        ],
+        "exit_status": 0
+      },
+      "EnqueuePollRace": {
+        "source": "test/jdk/java/lang/ref/EnqueuePollRace.java",
+        "sha256": "d41c77a1a3381d432caa6a8e1aeb709830b20c444d7709a18bb52cb5696f7b64",
+        "options": [
+          "-XX:ActiveProcessorCount=2",
+          "-Xmx10M"
+        ],
+        "exit_status": 0
+      },
+      "PhantomReferentClearing": {
+        "source": "test/jdk/java/lang/ref/PhantomReferentClearing.java",
+        "sha256": "d151df17a01ba3b9ec5d74844ae356c966ba619cefa7f404b294391309ded884",
+        "options": [
+          "-XX:ActiveProcessorCount=2",
+          "-Xmx64m"
+        ],
+        "exit_status": 0
+      },
+      "ReferenceEnqueue": {
+        "source": "test/jdk/java/lang/ref/ReferenceEnqueue.java",
+        "sha256": "5f12326e721202f218caf7d2d58e39427a3f5fe6a1574eabd55aea2d87a31dbe",
+        "options": [
+          "-XX:ActiveProcessorCount=2",
+          "-Xmx64m"
+        ],
+        "exit_status": 0
+      },
+      "ReferenceEnqueuePending": {
+        "source": "test/jdk/java/lang/ref/ReferenceEnqueuePending.java",
+        "sha256": "a39133382970c8c3b95f8d7376196e483bb205f0780ace219b6ea04add540442",
+        "options": [
+          "-XX:ActiveProcessorCount=2",
+          "-Xmx64m"
+        ],
+        "exit_status": 0
+      },
+      "DirectBufferAllocTest": {
+        "source": "test/jdk/java/nio/Buffer/DirectBufferAllocTest.java",
+        "sha256": "7b1649aabbdb65a391aa2592c4943eb13c1abab432899c981576dea3bc51e5fb",
+        "options": [
+          "-XX:ActiveProcessorCount=2",
+          "-XX:MaxDirectMemorySize=128m",
+          "-XX:-ExplicitGCInvokesConcurrent",
+          "-Xmx64m"
+        ],
+        "exit_status": 0
+      }
+    },
+    "libjvm_sha256": "5535cf9c47553744f0d4546b4489f1dfed657a00d88c7e18c82b7a0ca51c6c8a"
+  },
+  {
+    "version": 25,
+    "openjdk_commit": "d748fac9683a445a8d76c40f132a83604df82efb",
+    "tests": {
+      "Basic": {
+        "source": "test/jdk/java/lang/ref/Basic.java",
+        "sha256": "8d79db0252cae2388383b96c462c4cdde2c054b9c5dd52fd6cc711a59c25fb61",
+        "options": [
+          "-XX:ActiveProcessorCount=2",
+          "-Xmx64m"
+        ],
+        "exit_status": 0
+      },
+      "EnqueuePollRace": {
+        "source": "test/jdk/java/lang/ref/EnqueuePollRace.java",
+        "sha256": "d41c77a1a3381d432caa6a8e1aeb709830b20c444d7709a18bb52cb5696f7b64",
+        "options": [
+          "-XX:ActiveProcessorCount=2",
+          "-Xmx10M"
+        ],
+        "exit_status": 0
+      },
+      "PhantomReferentClearing": {
+        "source": "test/jdk/java/lang/ref/PhantomReferentClearing.java",
+        "sha256": "d151df17a01ba3b9ec5d74844ae356c966ba619cefa7f404b294391309ded884",
+        "options": [
+          "-XX:ActiveProcessorCount=2",
+          "-Xmx64m"
+        ],
+        "exit_status": 0
+      },
+      "ReferenceEnqueue": {
+        "source": "test/jdk/java/lang/ref/ReferenceEnqueue.java",
+        "sha256": "5f12326e721202f218caf7d2d58e39427a3f5fe6a1574eabd55aea2d87a31dbe",
+        "options": [
+          "-XX:ActiveProcessorCount=2",
+          "-Xmx64m"
+        ],
+        "exit_status": 0
+      },
+      "ReferenceEnqueuePending": {
+        "source": "test/jdk/java/lang/ref/ReferenceEnqueuePending.java",
+        "sha256": "a39133382970c8c3b95f8d7376196e483bb205f0780ace219b6ea04add540442",
+        "options": [
+          "-XX:ActiveProcessorCount=2",
+          "-Xmx64m"
+        ],
+        "exit_status": 0
+      },
+      "DirectBufferAllocTest": {
+        "source": "test/jdk/java/nio/Buffer/DirectBufferAllocTest.java",
+        "sha256": "7b1649aabbdb65a391aa2592c4943eb13c1abab432899c981576dea3bc51e5fb",
+        "options": [
+          "-XX:ActiveProcessorCount=2",
+          "-XX:MaxDirectMemorySize=128m",
+          "-XX:-ExplicitGCInvokesConcurrent",
+          "-Xmx64m"
+        ],
+        "exit_status": 0
+      }
+    },
+    "libjvm_sha256": "3eda00ec39106f6c8c31376687debb15e0ac2508759cfc83d4168d0f29dfaa20"
+  }
+]

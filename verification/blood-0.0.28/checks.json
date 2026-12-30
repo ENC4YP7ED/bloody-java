@@ -1,0 +1,1838 @@
+[
+  {
+    "version": 8,
+    "libjvm_sha256": "4dc556f9b5c22b2395a54c3d44df36c6d7084c752620fbc59554ea419a179dab",
+    "native_binaries": 103,
+    "runtime": [
+      "openjdk version \"1.8.0_514\"",
+      "OpenJDK Runtime Environment (build 1.8.0_514-BloodyJava-b01)",
+      "OpenJDK 64-Bit Server VM (build 25.514-b01, mixed mode)"
+    ],
+    "conflicting_options_rejected": true,
+    "rejected_flags": [
+      "-XX:-UseSerialGC",
+      "-XX:+UseTLAB",
+      "-XX:+UseG1GC",
+      "-XX:+UseParallelGC",
+      "-XX:+UseParallelOldGC",
+      "-XX:+UseConcMarkSweepGC",
+      "-XX:+UseParNewGC",
+      "-XX:+UseShenandoahGC",
+      "-XX:+UseZGC",
+      "-XX:+UseEpsilonGC"
+    ],
+    "explicit_serial_startup": true,
+    "interpreter_delta": [
+      200000,
+      7200000
+    ],
+    "jit_delta": [
+      200000,
+      7200000
+    ],
+    "c1_delta": [
+      200000,
+      7200000
+    ],
+    "c2_delta": [
+      200000,
+      7200000
+    ],
+    "extra_64_classes": {
+      "metadata": [
+        1104,
+        152352
+      ],
+      "code": [
+        192,
+        770048
+      ],
+      "arena": [
+        82527,
+        12480560
+      ]
+    },
+    "metaspace_recovery": true,
+    "direct_delta": [
+      256,
+      67108868
+    ],
+    "direct_probe": {
+      "counts": [
+        8,
+        264
+      ],
+      "bytes_per_buffer": 262144,
+      "exact_pool_capacity_delta": 67108864,
+      "samples": [
+        [
+          256,
+          67108868
+        ],
+        [
+          256,
+          67108868
+        ],
+        [
+          256,
+          67108868
+        ]
+      ]
+    },
+    "realloc_delta": [
+      32,
+      33556480
+    ],
+    "nio_map": [
+      1,
+      2097152
+    ],
+    "nio_unmap": [
+      1,
+      2097152
+    ],
+    "direct_and_mapped_views_released": true,
+    "verified": {
+      "collections": 16,
+      "counters": {
+        "serial": [
+          38510,
+          4088104
+        ],
+        "concurrent": [
+          595352,
+          117221296
+        ],
+        "miss": [
+          68,
+          68
+        ],
+        "reset": [
+          55,
+          22640688
+        ],
+        "survivor": [
+          33226,
+          33226
+        ],
+        "promote": [
+          5284,
+          5284
+        ],
+        "plan": [
+          265061,
+          22640688
+        ],
+        "trace": [
+          77,
+          264969
+        ],
+        "move": [
+          141477,
+          13010968
+        ],
+        "clear": [
+          593062,
+          107695664
+        ],
+        "pressure": [
+          11,
+          11
+        ],
+        "malloc": [
+          6888,
+          9502561
+        ],
+        "realloc": [
+          9,
+          576
+        ],
+        "free": [
+          3398,
+          3398
+        ],
+        "map": [
+          39,
+          1429729280
+        ],
+        "protect": [
+          76,
+          409600
+        ],
+        "unmap": [
+          0,
+          0
+        ],
+        "advise": [
+          0,
+          0
+        ],
+        "tenure": [
+          11,
+          22
+        ],
+        "young": [
+          5,
+          62914560
+        ],
+        "old": [
+          10,
+          209715200
+        ],
+        "trim": [
+          0,
+          0
+        ],
+        "metadata": [
+          26127,
+          3924168
+        ],
+        "code": [
+          558,
+          1919232
+        ],
+        "arena": [
+          888014,
+          58820080
+        ]
+      }
+    },
+    "wide": {
+      "collections": 17,
+      "counters": {
+        "serial": [
+          35281,
+          4875264
+        ],
+        "concurrent": [
+          595352,
+          128355376
+        ],
+        "miss": [
+          73,
+          73
+        ],
+        "reset": [
+          58,
+          29030784
+        ],
+        "survivor": [
+          29997,
+          29997
+        ],
+        "promote": [
+          5284,
+          5284
+        ],
+        "plan": [
+          265199,
+          29030784
+        ],
+        "trace": [
+          76,
+          265110
+        ],
+        "move": [
+          138304,
+          16271152
+        ],
+        "clear": [
+          595045,
+          118829744
+        ],
+        "pressure": [
+          12,
+          12
+        ],
+        "malloc": [
+          6837,
+          9330599
+        ],
+        "realloc": [
+          9,
+          432
+        ],
+        "free": [
+          3394,
+          3394
+        ],
+        "map": [
+          37,
+          355725312
+        ],
+        "protect": [
+          80,
+          425984
+        ],
+        "unmap": [
+          0,
+          0
+        ],
+        "advise": [
+          0,
+          0
+        ],
+        "tenure": [
+          12,
+          23
+        ],
+        "young": [
+          5,
+          62914560
+        ],
+        "old": [
+          10,
+          209715200
+        ],
+        "trim": [
+          0,
+          0
+        ],
+        "metadata": [
+          26190,
+          4054680
+        ],
+        "code": [
+          570,
+          1918464
+        ],
+        "arena": [
+          875664,
+          58179440
+        ]
+      }
+    },
+    "immediate": {
+      "survivor": 0,
+      "promote": 17852,
+      "pressure": 27
+    },
+    "survivors": {
+      "survivor": 19539,
+      "promote": 4491,
+      "pressure": 30
+    },
+    "committed_heap": {
+      "initial": 16252928,
+      "peak": 122191872,
+      "end": 16322560
+    },
+    "size_decisions": {
+      "young": 14,
+      "old": 22
+    },
+    "reference_queues": true,
+    "heap_recovery": true,
+    "direct_recovery": true,
+    "soft_cache_cleared": true,
+    "clean_restarts": 3,
+    "checked_at": "2026-12-30T20:09:40+00:00",
+    "openjdk_commit": "4a152652d752aa0221cc5a5c3438a51a5160e870",
+    "blood_release": "0.0.28",
+    "manifest_sha256": "758bd66e646095082ab4c395a7ff0867a131e21150e333bb380259c5da7a6609",
+    "direct_disk_check": true,
+    "jar_checksum": 66649344,
+    "class_data_sharing": [
+      "on",
+      "off"
+    ],
+    "reduced_runtime": "jre",
+    "jni_arrays": 65536,
+    "jni_critical_regions": 1024,
+    "minimum_unloaded_classes": 96,
+    "embedded_vm_threads": 3,
+    "embedded_vm_arrays": 12288
+  },
+  {
+    "version": 11,
+    "libjvm_sha256": "8cc6bcefeb87fc633eb4dfa6bf255a304540f64e67edd4bf56ae9a1f2524bd8f",
+    "native_binaries": 72,
+    "matching_module_binaries": 72,
+    "runtime": [
+      "openjdk version \"11.0.33.1\" 2026-11-17",
+      "OpenJDK Runtime Environment Bloody-Java-0.1 (build 11.0.33.1+1-BloodyJava)",
+      "OpenJDK 64-Bit Server VM Bloody-Java-0.1 (build 11.0.33.1+1-BloodyJava, mixed mode)"
+    ],
+    "jimage_verified": true,
+    "conflicting_options_rejected": true,
+    "rejected_flags": [
+      "-XX:-UseSerialGC",
+      "-XX:+UseTLAB",
+      "-XX:+UseG1GC",
+      "-XX:+UseParallelGC",
+      "-XX:+UseParallelOldGC",
+      "-XX:+UseConcMarkSweepGC",
+      "-XX:+UseParNewGC",
+      "-XX:+UseShenandoahGC",
+      "-XX:+UseZGC",
+      "-XX:+UseEpsilonGC"
+    ],
+    "explicit_serial_startup": true,
+    "interpreter_delta": [
+      199998,
+      7199952
+    ],
+    "jit_delta": [
+      200002,
+      7200096
+    ],
+    "c1_delta": [
+      199998,
+      7199952
+    ],
+    "c2_delta": [
+      199999,
+      7199984
+    ],
+    "extra_64_classes": {
+      "metadata": [
+        1193,
+        195576
+      ],
+      "code": [
+        192,
+        794624
+      ],
+      "arena": [
+        83057,
+        15150000
+      ]
+    },
+    "metaspace_recovery": true,
+    "direct_delta": [
+      256,
+      67108868
+    ],
+    "direct_probe": {
+      "counts": [
+        8,
+        264
+      ],
+      "bytes_per_buffer": 262144,
+      "exact_pool_capacity_delta": 67108864,
+      "samples": [
+        [
+          256,
+          67108868
+        ],
+        [
+          256,
+          67108868
+        ],
+        [
+          256,
+          67108868
+        ]
+      ]
+    },
+    "realloc_delta": [
+      32,
+      33556480
+    ],
+    "nio_map": [
+      1,
+      2097152
+    ],
+    "nio_unmap": [
+      1,
+      2097152
+    ],
+    "direct_and_mapped_views_released": true,
+    "verified": {
+      "collections": 16,
+      "counters": {
+        "serial": [
+          25760,
+          3399184
+        ],
+        "concurrent": [
+          612637,
+          117728632
+        ],
+        "miss": [
+          49,
+          49
+        ],
+        "reset": [
+          55,
+          24641472
+        ],
+        "survivor": [
+          24727,
+          24727
+        ],
+        "promote": [
+          1033,
+          1033
+        ],
+        "plan": [
+          316970,
+          24641472
+        ],
+        "trace": [
+          100,
+          329782
+        ],
+        "move": [
+          152078,
+          13231864
+        ],
+        "clear": [
+          609486,
+          107926440
+        ],
+        "pressure": [
+          11,
+          11
+        ],
+        "malloc": [
+          14409,
+          13279138
+        ],
+        "realloc": [
+          173,
+          52374
+        ],
+        "free": [
+          5502,
+          5502
+        ],
+        "map": [
+          56,
+          1434984448
+        ],
+        "protect": [
+          17,
+          241664
+        ],
+        "unmap": [
+          1,
+          4096
+        ],
+        "advise": [
+          0,
+          0
+        ],
+        "tenure": [
+          11,
+          22
+        ],
+        "young": [
+          5,
+          62914560
+        ],
+        "old": [
+          10,
+          209715200
+        ],
+        "trim": [
+          0,
+          0
+        ],
+        "metadata": [
+          39177,
+          6536320
+        ],
+        "code": [
+          833,
+          2488576
+        ],
+        "arena": [
+          1366637,
+          174409944
+        ]
+      }
+    },
+    "wide": {
+      "collections": 17,
+      "counters": {
+        "serial": [
+          27850,
+          4245296
+        ],
+        "concurrent": [
+          612649,
+          129378832
+        ],
+        "miss": [
+          47,
+          47
+        ],
+        "reset": [
+          58,
+          32422464
+        ],
+        "survivor": [
+          26808,
+          26808
+        ],
+        "promote": [
+          1042,
+          1042
+        ],
+        "plan": [
+          316957,
+          32422464
+        ],
+        "trace": [
+          100,
+          329781
+        ],
+        "move": [
+          154159,
+          17166016
+        ],
+        "clear": [
+          612444,
+          119576448
+        ],
+        "pressure": [
+          12,
+          12
+        ],
+        "malloc": [
+          14380,
+          12735879
+        ],
+        "realloc": [
+          172,
+          49350
+        ],
+        "free": [
+          5530,
+          5530
+        ],
+        "map": [
+          54,
+          361111552
+        ],
+        "protect": [
+          17,
+          241664
+        ],
+        "unmap": [
+          1,
+          4096
+        ],
+        "advise": [
+          0,
+          0
+        ],
+        "tenure": [
+          12,
+          24
+        ],
+        "young": [
+          5,
+          62914560
+        ],
+        "old": [
+          10,
+          212932479
+        ],
+        "trim": [
+          0,
+          0
+        ],
+        "metadata": [
+          39171,
+          6551840
+        ],
+        "code": [
+          837,
+          2476416
+        ],
+        "arena": [
+          1366130,
+          172964008
+        ]
+      }
+    },
+    "immediate": {
+      "survivor": 0,
+      "promote": 32534,
+      "pressure": 27
+    },
+    "survivors": {
+      "survivor": 32036,
+      "promote": 9532,
+      "pressure": 30
+    },
+    "committed_heap": {
+      "initial": 16252928,
+      "peak": 122736640,
+      "end": 16322560
+    },
+    "size_decisions": {
+      "young": 14,
+      "old": 22
+    },
+    "reference_queues": true,
+    "heap_recovery": true,
+    "direct_recovery": true,
+    "soft_cache_cleared": true,
+    "clean_restarts": 3,
+    "checked_at": "2026-12-30T20:09:40+00:00",
+    "openjdk_commit": "8404542c8c9d0df7eedb7e511f2a02c17585a8b2",
+    "blood_release": "0.0.28",
+    "manifest_sha256": "8dbc38498fb77cb3528a6b93c75cfe44b7f1471b313f3bde857acf906e372000",
+    "direct_disk_check": true,
+    "jar_checksum": 66649344,
+    "class_data_sharing": [
+      "on",
+      "off"
+    ],
+    "reduced_runtime": "jlink",
+    "jni_arrays": 65536,
+    "jni_critical_regions": 1024,
+    "minimum_unloaded_classes": 96,
+    "embedded_vm_threads": 3,
+    "embedded_vm_arrays": 12288
+  },
+  {
+    "version": 16,
+    "libjvm_sha256": "8158a0e0bb375fa9479990daa2c2cd869c3010ac2cb771ee298670484de8d835",
+    "native_binaries": 68,
+    "matching_module_binaries": 68,
+    "runtime": [
+      "openjdk version \"16.0.2\" 2021-07-20",
+      "OpenJDK Runtime Environment Bloody-Java-0.1 (build 16.0.2+7-BloodyJava)",
+      "OpenJDK 64-Bit Server VM Bloody-Java-0.1 (build 16.0.2+7-BloodyJava, mixed mode, sharing)"
+    ],
+    "jimage_verified": true,
+    "conflicting_options_rejected": true,
+    "rejected_flags": [
+      "-XX:-UseSerialGC",
+      "-XX:+UseTLAB",
+      "-XX:+UseG1GC",
+      "-XX:+UseParallelGC",
+      "-XX:+UseParallelOldGC",
+      "-XX:+UseConcMarkSweepGC",
+      "-XX:+UseParNewGC",
+      "-XX:+UseShenandoahGC",
+      "-XX:+UseZGC",
+      "-XX:+UseEpsilonGC"
+    ],
+    "explicit_serial_startup": true,
+    "interpreter_delta": [
+      200000,
+      7200016
+    ],
+    "jit_delta": [
+      200002,
+      7200096
+    ],
+    "c1_delta": [
+      200000,
+      7200016
+    ],
+    "c2_delta": [
+      200000,
+      7200016
+    ],
+    "extra_64_classes": {
+      "metadata": [
+        1188,
+        191664
+      ],
+      "code": [
+        192,
+        933888
+      ],
+      "arena": [
+        71964,
+        12956720
+      ]
+    },
+    "metaspace_recovery": true,
+    "direct_delta": [
+      257,
+      67109076
+    ],
+    "direct_probe": {
+      "counts": [
+        8,
+        264
+      ],
+      "bytes_per_buffer": 262144,
+      "exact_pool_capacity_delta": 67108864,
+      "samples": [
+        [
+          257,
+          67109076
+        ],
+        [
+          257,
+          67109076
+        ],
+        [
+          256,
+          67108868
+        ]
+      ]
+    },
+    "realloc_delta": [
+      32,
+      33556480
+    ],
+    "nio_map": [
+      1,
+      2097152
+    ],
+    "nio_unmap": [
+      1,
+      2097152
+    ],
+    "direct_and_mapped_views_released": true,
+    "verified": {
+      "collections": 16,
+      "counters": {
+        "serial": [
+          24830,
+          3493888
+        ],
+        "concurrent": [
+          598002,
+          117049424
+        ],
+        "miss": [
+          35,
+          35
+        ],
+        "reset": [
+          55,
+          24072488
+        ],
+        "survivor": [
+          24108,
+          24108
+        ],
+        "promote": [
+          722,
+          722
+        ],
+        "plan": [
+          302742,
+          24072488
+        ],
+        "trace": [
+          95,
+          313054
+        ],
+        "move": [
+          145555,
+          13099432
+        ],
+        "clear": [
+          595610,
+          107481392
+        ],
+        "pressure": [
+          11,
+          11
+        ],
+        "malloc": [
+          16426,
+          9914664
+        ],
+        "realloc": [
+          53,
+          12544
+        ],
+        "free": [
+          5760,
+          5760
+        ],
+        "map": [
+          70,
+          1466552320
+        ],
+        "protect": [
+          20,
+          278528
+        ],
+        "unmap": [
+          4,
+          12587008
+        ],
+        "advise": [
+          0,
+          0
+        ],
+        "tenure": [
+          11,
+          22
+        ],
+        "young": [
+          5,
+          62914560
+        ],
+        "old": [
+          10,
+          209715200
+        ],
+        "trim": [
+          0,
+          0
+        ],
+        "metadata": [
+          7019,
+          953768
+        ],
+        "code": [
+          791,
+          2368128
+        ],
+        "arena": [
+          837002,
+          66549112
+        ]
+      }
+    },
+    "wide": {
+      "collections": 16,
+      "counters": {
+        "serial": [
+          24840,
+          3685808
+        ],
+        "concurrent": [
+          598621,
+          121400672
+        ],
+        "miss": [
+          45,
+          45
+        ],
+        "reset": [
+          55,
+          28381808
+        ],
+        "survivor": [
+          24116,
+          24116
+        ],
+        "promote": [
+          724,
+          724
+        ],
+        "plan": [
+          302710,
+          28381808
+        ],
+        "trace": [
+          80,
+          312910
+        ],
+        "move": [
+          145612,
+          15003568
+        ],
+        "clear": [
+          596911,
+          111822736
+        ],
+        "pressure": [
+          11,
+          11
+        ],
+        "malloc": [
+          43788,
+          11684804
+        ],
+        "realloc": [
+          53,
+          11696
+        ],
+        "free": [
+          6886,
+          6886
+        ],
+        "map": [
+          152,
+          1434894336
+        ],
+        "protect": [
+          20,
+          278528
+        ],
+        "unmap": [
+          1,
+          4096
+        ],
+        "advise": [
+          0,
+          0
+        ],
+        "tenure": [
+          11,
+          22
+        ],
+        "young": [
+          5,
+          62914560
+        ],
+        "old": [
+          10,
+          209715200
+        ],
+        "trim": [
+          0,
+          0
+        ],
+        "metadata": [
+          40120,
+          6655144
+        ],
+        "code": [
+          774,
+          2356224
+        ],
+        "arena": [
+          1029280,
+          153125688
+        ]
+      }
+    },
+    "immediate": {
+      "survivor": 0,
+      "promote": 29272,
+      "pressure": 27
+    },
+    "survivors": {
+      "survivor": 25478,
+      "promote": 16050,
+      "pressure": 30
+    },
+    "committed_heap": {
+      "initial": 16252928,
+      "peak": 122675200,
+      "end": 16322560
+    },
+    "size_decisions": {
+      "young": 14,
+      "old": 22
+    },
+    "reference_queues": true,
+    "heap_recovery": true,
+    "direct_recovery": true,
+    "soft_cache_cleared": true,
+    "clean_restarts": 3,
+    "checked_at": "2026-12-30T20:09:40+00:00",
+    "openjdk_commit": "3b56f0b15cee132d6366e8ec03e05c918a42b4f1",
+    "blood_release": "0.0.28",
+    "manifest_sha256": "f78447eeca24c9067bf665784c576f49d352d3074b7e03cd6a806ef03e6cedde",
+    "direct_disk_check": true,
+    "jar_checksum": 66649344,
+    "class_data_sharing": [
+      "on",
+      "off"
+    ],
+    "reduced_runtime": "jlink",
+    "jni_arrays": 65536,
+    "jni_critical_regions": 1024,
+    "minimum_unloaded_classes": 96,
+    "embedded_vm_threads": 3,
+    "embedded_vm_arrays": 12288
+  },
+  {
+    "version": 21,
+    "libjvm_sha256": "5535cf9c47553744f0d4546b4489f1dfed657a00d88c7e18c82b7a0ca51c6c8a",
+    "native_binaries": 70,
+    "matching_module_binaries": 70,
+    "runtime": [
+      "openjdk version \"21.0.13.1\" 2026-11-17",
+      "OpenJDK Runtime Environment Bloody-Java-0.1 (build 21.0.13.1+2-BloodyJava)",
+      "OpenJDK 64-Bit Server VM Bloody-Java-0.1 (build 21.0.13.1+2-BloodyJava, mixed mode, sharing)"
+    ],
+    "jimage_verified": true,
+    "conflicting_options_rejected": true,
+    "rejected_flags": [
+      "-XX:-UseSerialGC",
+      "-XX:+UseTLAB",
+      "-XX:+UseG1GC",
+      "-XX:+UseParallelGC",
+      "-XX:+UseParallelOldGC",
+      "-XX:+UseConcMarkSweepGC",
+      "-XX:+UseParNewGC",
+      "-XX:+UseShenandoahGC",
+      "-XX:+UseZGC",
+      "-XX:+UseEpsilonGC"
+    ],
+    "explicit_serial_startup": true,
+    "interpreter_delta": [
+      200000,
+      7200016
+    ],
+    "jit_delta": [
+      200002,
+      7200096
+    ],
+    "c1_delta": [
+      200000,
+      7200016
+    ],
+    "c2_delta": [
+      200000,
+      7200016
+    ],
+    "extra_64_classes": {
+      "metadata": [
+        1318,
+        232480
+      ],
+      "code": [
+        192,
+        925696
+      ],
+      "arena": [
+        112042,
+        13971320
+      ]
+    },
+    "metaspace_recovery": true,
+    "direct_delta": [
+      256,
+      67108868
+    ],
+    "direct_probe": {
+      "counts": [
+        8,
+        264
+      ],
+      "bytes_per_buffer": 262144,
+      "exact_pool_capacity_delta": 67108864,
+      "samples": [
+        [
+          256,
+          67108868
+        ],
+        [
+          256,
+          67108868
+        ],
+        [
+          256,
+          67108868
+        ]
+      ]
+    },
+    "realloc_delta": [
+      32,
+      33556480
+    ],
+    "nio_map": [
+      1,
+      2097152
+    ],
+    "nio_unmap": [
+      1,
+      2097152
+    ],
+    "direct_and_mapped_views_released": true,
+    "verified": {
+      "collections": 16,
+      "counters": {
+        "serial": [
+          23610,
+          3314744
+        ],
+        "concurrent": [
+          597038,
+          116889736
+        ],
+        "miss": [
+          31,
+          31
+        ],
+        "reset": [
+          55,
+          24000080
+        ],
+        "survivor": [
+          23297,
+          23297
+        ],
+        "promote": [
+          313,
+          313
+        ],
+        "plan": [
+          303440,
+          24000080
+        ],
+        "trace": [
+          115,
+          313556
+        ],
+        "move": [
+          144894,
+          12904976
+        ],
+        "clear": [
+          593236,
+          107337128
+        ],
+        "pressure": [
+          11,
+          11
+        ],
+        "malloc": [
+          16801,
+          9287454
+        ],
+        "realloc": [
+          54,
+          12182
+        ],
+        "free": [
+          5130,
+          5130
+        ],
+        "map": [
+          66,
+          2625138688
+        ],
+        "protect": [
+          19,
+          262144
+        ],
+        "unmap": [
+          5,
+          1107505152
+        ],
+        "advise": [
+          1,
+          0
+        ],
+        "tenure": [
+          11,
+          22
+        ],
+        "young": [
+          5,
+          62914560
+        ],
+        "old": [
+          10,
+          209715200
+        ],
+        "trim": [
+          0,
+          0
+        ],
+        "metadata": [
+          7483,
+          876544
+        ],
+        "code": [
+          795,
+          2460416
+        ],
+        "arena": [
+          847584,
+          64141776
+        ]
+      }
+    },
+    "wide": {
+      "collections": 16,
+      "counters": {
+        "serial": [
+          23628,
+          3617184
+        ],
+        "concurrent": [
+          597511,
+          121237936
+        ],
+        "miss": [
+          58,
+          58
+        ],
+        "reset": [
+          55,
+          28411520
+        ],
+        "survivor": [
+          23307,
+          23307
+        ],
+        "promote": [
+          321,
+          321
+        ],
+        "plan": [
+          303374,
+          28411520
+        ],
+        "trace": [
+          100,
+          313346
+        ],
+        "move": [
+          144926,
+          14962848
+        ],
+        "clear": [
+          595647,
+          111677760
+        ],
+        "pressure": [
+          11,
+          11
+        ],
+        "malloc": [
+          18763,
+          12190866
+        ],
+        "realloc": [
+          70,
+          14578
+        ],
+        "free": [
+          6673,
+          6673
+        ],
+        "map": [
+          160,
+          1494249472
+        ],
+        "protect": [
+          19,
+          262144
+        ],
+        "unmap": [
+          1,
+          4096
+        ],
+        "advise": [
+          1,
+          0
+        ],
+        "tenure": [
+          11,
+          22
+        ],
+        "young": [
+          5,
+          62914560
+        ],
+        "old": [
+          10,
+          209715200
+        ],
+        "trim": [
+          0,
+          0
+        ],
+        "metadata": [
+          49974,
+          7274928
+        ],
+        "code": [
+          807,
+          2449792
+        ],
+        "arena": [
+          1070384,
+          159897536
+        ]
+      }
+    },
+    "immediate": {
+      "survivor": 0,
+      "promote": 30258,
+      "pressure": 27
+    },
+    "survivors": {
+      "survivor": 25908,
+      "promote": 16516,
+      "pressure": 30
+    },
+    "committed_heap": {
+      "initial": 16252928,
+      "peak": 122683392,
+      "end": 16322560
+    },
+    "size_decisions": {
+      "young": 14,
+      "old": 22
+    },
+    "reference_queues": true,
+    "heap_recovery": true,
+    "direct_recovery": true,
+    "soft_cache_cleared": true,
+    "virtual_threads": 256,
+    "clean_restarts": 3,
+    "checked_at": "2026-12-30T20:09:40+00:00",
+    "openjdk_commit": "7a7090bd432d6e8b4e6106593957513a84e7add4",
+    "blood_release": "0.0.28",
+    "manifest_sha256": "80096cd95b42c05729e418f594c72687336f0b1f2d1919649d7ea8da65e9b319",
+    "direct_disk_check": true,
+    "jar_checksum": 66649344,
+    "class_data_sharing": [
+      "on",
+      "off"
+    ],
+    "reduced_runtime": "jlink",
+    "jni_arrays": 65536,
+    "jni_critical_regions": 1024,
+    "minimum_unloaded_classes": 96,
+    "embedded_vm_threads": 3,
+    "embedded_vm_arrays": 12288
+  },
+  {
+    "version": 25,
+    "libjvm_sha256": "3eda00ec39106f6c8c31376687debb15e0ac2508759cfc83d4168d0f29dfaa20",
+    "native_binaries": 71,
+    "matching_module_binaries": 71,
+    "runtime": [
+      "openjdk version \"25.0.5.1\" 2026-11-17",
+      "OpenJDK Runtime Environment Bloody-Java-0.1 (build 25.0.5.1+2-BloodyJava)",
+      "OpenJDK 64-Bit Server VM Bloody-Java-0.1 (build 25.0.5.1+2-BloodyJava, mixed mode, sharing)"
+    ],
+    "jimage_verified": true,
+    "conflicting_options_rejected": true,
+    "rejected_flags": [
+      "-XX:-UseSerialGC",
+      "-XX:+UseTLAB",
+      "-XX:+UseG1GC",
+      "-XX:+UseParallelGC",
+      "-XX:+UseParallelOldGC",
+      "-XX:+UseConcMarkSweepGC",
+      "-XX:+UseParNewGC",
+      "-XX:+UseShenandoahGC",
+      "-XX:+UseZGC",
+      "-XX:+UseEpsilonGC"
+    ],
+    "explicit_serial_startup": true,
+    "interpreter_delta": [
+      200000,
+      7200016
+    ],
+    "jit_delta": [
+      200002,
+      7200096
+    ],
+    "c1_delta": [
+      200000,
+      7200016
+    ],
+    "c2_delta": [
+      200000,
+      7200016
+    ],
+    "extra_64_classes": {
+      "metadata": [
+        1393,
+        213872
+      ],
+      "code": [
+        192,
+        909312
+      ],
+      "arena": [
+        127245,
+        15621208
+      ]
+    },
+    "metaspace_recovery": true,
+    "direct_delta": [
+      256,
+      67108868
+    ],
+    "direct_probe": {
+      "counts": [
+        8,
+        264
+      ],
+      "bytes_per_buffer": 262144,
+      "exact_pool_capacity_delta": 67108864,
+      "samples": [
+        [
+          256,
+          67108868
+        ],
+        [
+          256,
+          67108868
+        ],
+        [
+          256,
+          67108868
+        ]
+      ]
+    },
+    "realloc_delta": [
+      32,
+      33556480
+    ],
+    "foreign_arenas": 16,
+    "nio_map": [
+      1,
+      2097152
+    ],
+    "nio_unmap": [
+      1,
+      2097152
+    ],
+    "direct_and_mapped_views_released": true,
+    "verified": {
+      "collections": 16,
+      "counters": {
+        "serial": [
+          23595,
+          3445400
+        ],
+        "concurrent": [
+          590523,
+          117025392
+        ],
+        "miss": [
+          50,
+          50
+        ],
+        "reset": [
+          52,
+          23996160
+        ],
+        "survivor": [
+          23285,
+          23285
+        ],
+        "promote": [
+          310,
+          310
+        ],
+        "plan": [
+          300592,
+          23996160
+        ],
+        "trace": [
+          120,
+          309662
+        ],
+        "move": [
+          143790,
+          13040832
+        ],
+        "clear": [
+          587369,
+          107577024
+        ],
+        "pressure": [
+          11,
+          11
+        ],
+        "malloc": [
+          22523,
+          14682134
+        ],
+        "realloc": [
+          41,
+          8620
+        ],
+        "free": [
+          10152,
+          10152
+        ],
+        "map": [
+          65,
+          1518727168
+        ],
+        "protect": [
+          20,
+          266240
+        ],
+        "unmap": [
+          2,
+          184320
+        ],
+        "advise": [
+          1,
+          0
+        ],
+        "tenure": [
+          11,
+          22
+        ],
+        "young": [
+          5,
+          62914560
+        ],
+        "old": [
+          10,
+          209715200
+        ],
+        "trim": [
+          0,
+          0
+        ],
+        "metadata": [
+          7219,
+          846976
+        ],
+        "code": [
+          756,
+          2305920
+        ],
+        "arena": [
+          828582,
+          61441304
+        ]
+      }
+    },
+    "wide": {
+      "collections": 16,
+      "counters": {
+        "serial": [
+          23588,
+          3617312
+        ],
+        "concurrent": [
+          591194,
+          121318208
+        ],
+        "miss": [
+          50,
+          50
+        ],
+        "reset": [
+          52,
+          28361584
+        ],
+        "survivor": [
+          23283,
+          23283
+        ],
+        "promote": [
+          305,
+          305
+        ],
+        "plan": [
+          300379,
+          28361584
+        ],
+        "trace": [
+          105,
+          309319
+        ],
+        "move": [
+          143721,
+          14951120
+        ],
+        "clear": [
+          589480,
+          111859104
+        ],
+        "pressure": [
+          11,
+          11
+        ],
+        "malloc": [
+          24279,
+          11247230
+        ],
+        "realloc": [
+          104,
+          20490
+        ],
+        "free": [
+          11769,
+          11769
+        ],
+        "map": [
+          160,
+          1494241280
+        ],
+        "protect": [
+          19,
+          262144
+        ],
+        "unmap": [
+          1,
+          4096
+        ],
+        "advise": [
+          1,
+          0
+        ],
+        "tenure": [
+          11,
+          22
+        ],
+        "young": [
+          5,
+          62914560
+        ],
+        "old": [
+          10,
+          209715200
+        ],
+        "trim": [
+          0,
+          0
+        ],
+        "metadata": [
+          52599,
+          7321792
+        ],
+        "code": [
+          757,
+          2241024
+        ],
+        "arena": [
+          948392,
+          155580832
+        ]
+      }
+    },
+    "compact_headers": {
+      "collections": 15,
+      "counters": {
+        "serial": [
+          21536,
+          3092472
+        ],
+        "concurrent": [
+          590523,
+          115801768
+        ],
+        "miss": [
+          55,
+          55
+        ],
+        "reset": [
+          49,
+          23252968
+        ],
+        "survivor": [
+          21226,
+          21226
+        ],
+        "promote": [
+          310,
+          310
+        ],
+        "plan": [
+          300594,
+          23252968
+        ],
+        "trace": [
+          120,
+          309662
+        ],
+        "move": [
+          141731,
+          12391640
+        ],
+        "clear": [
+          590351,
+          111077584
+        ],
+        "pressure": [
+          10,
+          10
+        ],
+        "malloc": [
+          22337,
+          14414359
+        ],
+        "realloc": [
+          40,
+          8072
+        ],
+        "free": [
+          10375,
+          10375
+        ],
+        "map": [
+          65,
+          1519505408
+        ],
+        "protect": [
+          20,
+          266240
+        ],
+        "unmap": [
+          2,
+          196608
+        ],
+        "advise": [
+          1,
+          0
+        ],
+        "tenure": [
+          10,
+          20
+        ],
+        "young": [
+          5,
+          62914560
+        ],
+        "old": [
+          10,
+          209715200
+        ],
+        "trim": [
+          0,
+          0
+        ],
+        "metadata": [
+          6833,
+          845256
+        ],
+        "code": [
+          763,
+          2320128
+        ],
+        "arena": [
+          819278,
+          61144744
+        ]
+      }
+    },
+    "immediate": {
+      "survivor": 0,
+      "promote": 28975,
+      "pressure": 27
+    },
+    "survivors": {
+      "survivor": 26531,
+      "promote": 15868,
+      "pressure": 30
+    },
+    "committed_heap": {
+      "initial": 16252928,
+      "peak": 120418304,
+      "end": 16322560
+    },
+    "size_decisions": {
+      "young": 9,
+      "old": 17
+    },
+    "reference_queues": true,
+    "heap_recovery": true,
+    "direct_recovery": true,
+    "soft_cache_cleared": true,
+    "virtual_threads": 256,
+    "clean_restarts": 3,
+    "checked_at": "2026-12-30T20:09:40+00:00",
+    "openjdk_commit": "d748fac9683a445a8d76c40f132a83604df82efb",
+    "blood_release": "0.0.28",
+    "manifest_sha256": "ecf1efe8718a8c8294d55014c274c986a3c120dee674e60e9f2404c3457d8eb7",
+    "direct_disk_check": true,
+    "jar_checksum": 66649344,
+    "class_data_sharing": [
+      "on",
+      "off"
+    ],
+    "reduced_runtime": "jlink",
+    "jni_arrays": 65536,
+    "jni_critical_regions": 1024,
+    "minimum_unloaded_classes": 96,
+    "embedded_vm_threads": 3,
+    "embedded_vm_arrays": 12288
+  }
+]

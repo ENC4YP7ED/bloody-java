@@ -1,0 +1,168 @@
+{
+  "objects": {
+    "bloody.o": {
+      "sha256": "2db06f418b1bbbfccd2f56d2be6ca8e61068f66a157364fbf440295364292e37",
+      "relative_offsets": {
+        "memalign": 0,
+        "malloc_trim": 9,
+        "malloc": 29,
+        "calloc": 48,
+        "realloc": 64,
+        "free": 73,
+        "posix_memalign": 92,
+        "aligned_alloc": 120,
+        "munmap": 556,
+        "mprotect": 582,
+        "mmap64": 618,
+        "mmap": 650,
+        "madvise": 670
+      }
+    },
+    "component.o": {
+      "sha256": "3cae9462064f0c5414d7f923bd8e606793a442e48aea3eebcd7c88c50207d83d",
+      "relative_offsets": {
+        "memalign": 0,
+        "malloc_trim": 9,
+        "malloc": 29,
+        "calloc": 48,
+        "realloc": 64,
+        "free": 73,
+        "posix_memalign": 92,
+        "aligned_alloc": 120,
+        "munmap": 556,
+        "mprotect": 582,
+        "mmap64": 618,
+        "mmap": 650,
+        "madvise": 670
+      }
+    }
+  },
+  "images": {
+    "8": {
+      "native_binaries": 103,
+      "max_glibc_symbol": "2.38",
+      "libjvm_max_glibc_symbol": "2.38",
+      "binaries_with_max_glibc_symbol": [
+        "bin/unpack200",
+        "demo/jvmti/heapTracker/lib/libheapTracker.so",
+        "demo/jvmti/hprof/lib/libhprof.so",
+        "demo/jvmti/mtrace/lib/libmtrace.so",
+        "demo/jvmti/waiters/lib/libwaiters.so",
+        "jre/bin/unpack200",
+        "jre/lib/amd64/jli/libjli.so",
+        "jre/lib/amd64/libattach.so",
+        "jre/lib/amd64/libawt.so",
+        "jre/lib/amd64/libawt_headless.so",
+        "jre/lib/amd64/libawt_xawt.so",
+        "jre/lib/amd64/libdt_socket.so",
+        "jre/lib/amd64/libfontmanager.so",
+        "jre/lib/amd64/libhprof.so",
+        "jre/lib/amd64/libjava.so",
+        "jre/lib/amd64/libjdwp.so",
+        "jre/lib/amd64/libjpeg.so",
+        "jre/lib/amd64/liblcms.so",
+        "jre/lib/amd64/libmanagement.so",
+        "jre/lib/amd64/libnet.so",
+        "jre/lib/amd64/libsaproc.so",
+        "jre/lib/amd64/libsplashscreen.so",
+        "jre/lib/amd64/libsunec.so",
+        "jre/lib/amd64/libunpack.so",
+        "jre/lib/amd64/server/libjvm.so",
+        "lib/amd64/jli/libjli.so"
+      ],
+      "libjvm_sha256": "4dc556f9b5c22b2395a54c3d44df36c6d7084c752620fbc59554ea419a179dab",
+      "manifest_sha256": "758bd66e646095082ab4c395a7ff0867a131e21150e333bb380259c5da7a6609"
+    },
+    "11": {
+      "native_binaries": 72,
+      "max_glibc_symbol": "2.38",
+      "libjvm_max_glibc_symbol": "2.38",
+      "binaries_with_max_glibc_symbol": [
+        "bin/unpack200",
+        "lib/jli/libjli.so",
+        "lib/jspawnhelper",
+        "lib/libawt.so",
+        "lib/libawt_headless.so",
+        "lib/libawt_xawt.so",
+        "lib/libdt_socket.so",
+        "lib/libfontmanager.so",
+        "lib/libjava.so",
+        "lib/libjavajpeg.so",
+        "lib/libjdwp.so",
+        "lib/libjimage.so",
+        "lib/liblcms.so",
+        "lib/libmanagement_ext.so",
+        "lib/libnet.so",
+        "lib/libsaproc.so",
+        "lib/libsplashscreen.so",
+        "lib/libsunec.so",
+        "lib/libunpack.so",
+        "lib/server/libjvm.so"
+      ],
+      "libjvm_sha256": "8cc6bcefeb87fc633eb4dfa6bf255a304540f64e67edd4bf56ae9a1f2524bd8f",
+      "manifest_sha256": "8dbc38498fb77cb3528a6b93c75cfe44b7f1471b313f3bde857acf906e372000"
+    },
+    "16": {
+      "native_binaries": 68,
+      "max_glibc_symbol": "2.38",
+      "libjvm_max_glibc_symbol": "2.38",
+      "binaries_with_max_glibc_symbol": [
+        "lib/jspawnhelper",
+        "lib/libawt.so",
+        "lib/libawt_headless.so",
+        "lib/libawt_xawt.so",
+        "lib/libdt_socket.so",
+        "lib/libharfbuzz.so",
+        "lib/libjava.so",
+        "lib/libjavajpeg.so",
+        "lib/libjdwp.so",
+        "lib/libjimage.so",
+        "lib/libjli.so",
+        "lib/liblcms.so",
+        "lib/libmanagement_ext.so",
+        "lib/libnet.so",
+        "lib/libsaproc.so",
+        "lib/libsplashscreen.so",
+        "lib/server/libjvm.so"
+      ],
+      "libjvm_sha256": "8158a0e0bb375fa9479990daa2c2cd869c3010ac2cb771ee298670484de8d835",
+      "manifest_sha256": "f78447eeca24c9067bf665784c576f49d352d3074b7e03cd6a806ef03e6cedde"
+    },
+    "21": {
+      "native_binaries": 70,
+      "max_glibc_symbol": "2.42",
+      "libjvm_max_glibc_symbol": "2.38",
+      "binaries_with_max_glibc_symbol": [
+        "lib/lible.so"
+      ],
+      "libjvm_sha256": "5535cf9c47553744f0d4546b4489f1dfed657a00d88c7e18c82b7a0ca51c6c8a",
+      "manifest_sha256": "80096cd95b42c05729e418f594c72687336f0b1f2d1919649d7ea8da65e9b319"
+    },
+    "25": {
+      "native_binaries": 71,
+      "max_glibc_symbol": "2.38",
+      "libjvm_max_glibc_symbol": "2.38",
+      "binaries_with_max_glibc_symbol": [
+        "lib/jspawnhelper",
+        "lib/libawt.so",
+        "lib/libawt_headless.so",
+        "lib/libawt_xawt.so",
+        "lib/libdt_socket.so",
+        "lib/libfontmanager.so",
+        "lib/libjava.so",
+        "lib/libjavajpeg.so",
+        "lib/libjdwp.so",
+        "lib/libjimage.so",
+        "lib/libjli.so",
+        "lib/liblcms.so",
+        "lib/libmanagement_ext.so",
+        "lib/libnet.so",
+        "lib/libsaproc.so",
+        "lib/libsplashscreen.so",
+        "lib/server/libjvm.so"
+      ],
+      "libjvm_sha256": "3eda00ec39106f6c8c31376687debb15e0ac2508759cfc83d4168d0f29dfaa20",
+      "manifest_sha256": "ecf1efe8718a8c8294d55014c274c986a3c120dee674e60e9f2404c3457d8eb7"
+    }
+  }
+}

@@ -18,7 +18,7 @@ def image_identity(home, v, checked=None):
     require(receipt["openjdk_commit"] == PINS[v] and receipt["version"] == v and
             (home / "bloody.version").read_text().strip() == str(v),
             f"Wrong source or release identity for JDK {v}")
-    require(receipt["blood_release"] == "0.0.23" and
+    require(receipt["blood_release"] == "0.0.28" and
             list(receipt["verified"]["counters"]) == FIELDS,
             f"Wrong Blood release or counter ABI for JDK {v}")
     require(receipt["libjvm_sha256"] == integrity.digest(vm), f"VM digest mismatch for JDK {v}")

@@ -32,7 +32,7 @@ def publish(version, image, dest):
         integrity.archives(staged, files)
         receipt = verify.verify(version, staged, Path(tmp))
         receipt["openjdk_commit"] = PINS[version]
-        receipt["blood_release"] = "0.0.23"
+        receipt["blood_release"] = "0.0.28"
         (staged / "bloody.version").write_text(str(version) + "\n")
         (staged / "bloody.json").write_text(json.dumps(receipt, indent=2) + "\n")
         hashes = []

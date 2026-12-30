@@ -35,7 +35,7 @@ def compiler(work, fetch):
     if path := os.environ.get("BLOOD") or shutil.which("blood"):
         return Path(shutil.which(path) or path).resolve()
     if not fetch:
-        raise RuntimeError("Set BLOOD to the Blood 0.0.23 compiler or use --fetch-tools")
+        raise RuntimeError("Set BLOOD to the Blood 0.0.28 compiler or use --fetch-tools")
     matches = [p for p in unpack("blood", work).rglob("blood") if p.is_file() and os.access(p, os.X_OK)]
     if len(matches) != 1:
         raise RuntimeError("Unexpected Blood toolchain layout")
