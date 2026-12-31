@@ -4,7 +4,7 @@ Five complete OpenJDKs with a memory manager written in [Blood](https://github.c
 
 **[Blood 0.0.28 verification](verification/blood-0.0.28/README.md)** · [Earlier 0.1.0 release with Blood 0.0.23](https://github.com/ENC4YP7ED/bloody-java/releases/tag/v0.1.0)
 
-This checkout builds the local 0.0.28 update. The earlier published kit and its checksums remain available for rollback. Use the rebuilt kit or follow the build instructions below for 0.0.28.
+This branch builds all five JDKs with Blood 0.0.28. The v0.1.0 downloads still contain Blood 0.0.23. To run the updated allocator, [build from source](#build-from-source) or use a kit built from this branch.
 
 This experimental build uses Serial GC with TLABs disabled. Try the demo before changing a launcher profile. No system Java setting needs to change.
 
