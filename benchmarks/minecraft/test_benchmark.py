@@ -9,13 +9,66 @@ import unittest
 from unittest.mock import patch
 
 from analysis import compare, check_record, validate, group, report_metrics, trial_csv
+from check_release import check_host, check_limits, check_repeats, repeats_needed
 from metrics import measure
 from report import dashboard, markdown
-from sensitivity import bounds, render
+from sensitivity import bounds, render, thermal_table
 from thread_cpu import parse_stat, combine, verify_run
 from run import CASES, MODES, plan, check_runtime, HeatMonitor, digest, HERE, PROJECT
 from server import verify_eula
 from workload import SEED, TICKS, STANDS, BLOCKS, WARMUP, SPRINT, write
+
+
+class ReleaseTests(unittest.TestCase):
+    def test_thermal_filter_omits_whole_round_once(self):
+        trial = dict(jdk=25, minecraft="26.4.1", block=4)
+        event = dict(possible_scored_phases=["measure"])
+        obs = dict(event_windows=[event])
+        values = dict(median=3.5, changes=[1, 2, 3, 4, 5, 6])
+        controls = {mode: dict(mean_mspt=values, rss_mib=values) for mode in ("stock", "serial")}
+        summary = thermal_table(dict(trials=[trial, trial]), [dict(trial, paired=controls)],
+                                dict(trials=[obs, obs]))
+        self.assertIn("| 4 | Tick time | +3.5% | +3.0% |", summary)
+        self.assertEqual(summary.count("| 4 | RSS |"), 1)
+        self.assertNotIn("Sprint", summary)
+
+    def test_repeat_entire_block_with_two_controls(self):
+        # JDKs can share the same server and a JDK can cover two servers.
+        cases = [(8, "1.16.5"), (25, "1.16.5"), (25, "26.4.1")]
+        rows = [dict(block=block, jdk=jdk, minecraft=mc, position=pos, mode=mode,
+                     sequence=n, metrics=dict(over_50ms=int(n in (1, 2, 8))))
+                for n, (block, jdk, mc, pos, mode) in enumerate(plan(cases, tuple(MODES), SEED), 1)]
+        data = {"trials": rows}
+        self.assertEqual(repeats_needed(data), [1, 2, 3, 7, 8, 9])
+        for selected in ([1, 2, 8], [1, 2, 3, 7, 8, 8]):
+            with self.assertRaisesRegex(ValueError, "Wrong comparison"):
+                check_repeats(dict(scored=False, repeated_sequences=selected), data)
+
+    def test_preflight_and_thermal_limits(self):
+        cfg = dict(max_busy_pct=15, max_start_c=73)
+        row = dict(preflight_busy_pct=15, preflight_c=73, temperatures=[[0, 94], [1, 95], [2, 91]])
+        check_limits(row, cfg)
+        for change in (dict(preflight_busy_pct=15.1), dict(preflight_c=74), dict(temperatures=[]),
+                       dict(temperatures=[[0, 98]]), dict(temperatures=[[0, 92], [1, 92], [2, 92]])):
+            with self.assertRaises(ValueError):
+                check_limits(dict(row, **change), cfg)
+
+    def test_thermal_window_cannot_be_ignored(self):
+        event = dict(from_ns=1, to_ns=12, possible_scored_phases=[], package_events=1, selected_core_events=0)
+        meta = dict(sequence=1, start_utc="t")
+        obs = dict(meta, max_gap_s=1, measured_s=29, package_events=1, selected_core_events=0,
+                   event_windows=[event])
+        host = dict(primary_cpus=[1], configuration="key", trials=[obs], proofs=[], incomplete_attempts=[])
+        row = dict(meta, configuration="key", preflight_c=70, preflight_busy_pct=0, temperatures=[[0, 70]],
+                   phase_ns=dict(measure_start=10, measure_end=100))
+        data = dict(configuration=dict(cpus=[1], max_busy_pct=15, max_start_c=73), trials=[row], proofs=[])
+        with self.assertRaisesRegex(ValueError, "thermal event"):
+            check_host(host, data)
+        event["possible_scored_phases"] = ["measure"]
+        check_host(host, data)
+        obs["sequence"] = 2
+        with self.assertRaisesRegex(ValueError, "coverage"):
+            check_host(host, data)
 
 
 class BenchmarkTests(unittest.TestCase):

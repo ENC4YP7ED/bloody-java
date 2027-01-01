@@ -17,6 +17,16 @@ Each case uses the same server archive, snapshot, processor affinity and JVM pro
 
 The matched control helps separate the cost of the settings from other JVM differences. Comparing a distribution to a custom build still includes differences in compilers and build configuration. This test cannot attribute the entire gap to a particular Blood function.
 
+## Verify the published comparison
+
+From the root of the 0.2.0 checkout or unpacked kit, run this with Python 3.12 or later. No network access, Minecraft files or Java installation are needed.
+
+```bash
+python3 benchmarks/minecraft/check_release.py
+```
+
+The verifier recomputes the [trial metrics and reports](../../verification/blood-0.0.30/minecraft/), checks the source, stock and custom VM identities against the included records, and matches each host observation to a launch. It checks the interrupted plan, separate repeats and thread diagnostics independently. It can also compare the recorded VM identities to a new five-JDK report with `--checks path/to/checks.json`. This checks the internal consistency of the records. Use the release checksums to verify the downloads.
+
 ## Reproduce
 
 Use the repository root or the root of the unpacked runtime kit. The harness requires Linux with unprivileged bubblewrap namespaces, taskset, curl, a readable CPU topology in sysfs, Python 3.12+ and all five Bloody Java images. Supply a path to an existing accepted [Minecraft EULA](https://www.minecraft.net/en-us/eula) file. The harness mounts it read-only. It has no option to accept the terms. No Minecraft binary, game save, account or EULA file is included.

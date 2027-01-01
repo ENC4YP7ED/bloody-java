@@ -34,6 +34,35 @@ def load_table(data, cases, host):
     return table(["Java", "Server", *(NAMES[m] for m in MODES)], rows)
 
 
+def thermal_table(data, groups, host):
+    """Drop a whole matched block if any of its launches overlaps a counter change."""
+    excluded = {}
+    for row, obs in zip(data["trials"], host["trials"], strict=True):
+        for event in obs["event_windows"]:
+            for phase in event["possible_scored_phases"]:
+                require(phase in ("measure", "sprint"), "Unknown thermal event phase")
+                key = (row["jdk"], row["minecraft"], phase)
+                excluded.setdefault(key, set()).add(row["block"])
+    rows = []
+    for case in groups:
+        for metric, phase, label in (("mean_mspt", "measure", "Tick time"),
+                                     ("rss_mib", "measure", "RSS"),
+                                     ("sprint_tps", "sprint", "Sprint")):
+            removed = excluded.get((case["jdk"], case["minecraft"], phase))
+            if not removed:
+                continue
+            result = [case["jdk"], case["minecraft"], ", ".join(map(str, sorted(removed))), label]
+            for name in ("stock", "serial"):
+                p = case["paired"][name][metric]
+                rest = [v for i, v in enumerate(p["changes"], 1) if i not in removed]
+                result.extend([pct(p["median"]), pct(median(rest)) if rest else "—"])
+            rows.append(result)
+    if not rows:
+        return "No phase overlapped a recorded thermal counter increase."
+    return table(["Java", "Server", "Omit", "Metric", "Stock, all", "Stock, kept",
+                  "Matched, all", "Matched, kept"], rows, left=4)
+
+
 def render(data, cases, host=None):
     groups = group(data, cases)
     text = ["""# How much does one round matter?
@@ -59,6 +88,10 @@ Lower tick times and resident memory are better. Higher sprint throughput is bet
         text.extend(["## Activity on sibling CPU threads",
                      "These are medians of the busy percentages on the other hardware threads of the four physical cores during measured ticks. Other work can compete for resources. No score was adjusted or excluded according to this measurement.",
                      load_table(data, cases, host)])
+        if all("event_windows" in obs for obs in host["trials"]):
+            text.extend(["## Possible thermal throttling",
+                         "For this check only, omit all three runs in a round if a thermal counter increase could overlap any one of them. The normal and sprint phases are checked separately. Only affected pairings and metrics are shown. Each column gives the paired median change for Bloody Java against the named control. Counter timing alone cannot establish that the JVM was throttled.",
+                         thermal_table(data, groups, host)])
     return "\n\n".join(text)
 
 
