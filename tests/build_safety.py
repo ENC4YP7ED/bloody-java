@@ -2,6 +2,7 @@
 from pathlib import Path
 import os
 import json
+import runpy
 import signal
 import subprocess
 import sys
@@ -23,6 +24,24 @@ from integrate import PINS
 
 
 class BuildSafety(unittest.TestCase):
+    def test_build_keeps_other_installs(self):
+        expose = runpy.run_path(str(ROOT / "build"))["expose_output"]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            old, new, link = root / "old", root / "new", root / "dist"
+            old.mkdir()
+            new.mkdir()
+            expose(link, old)
+            self.assertEqual(link.resolve(), old)
+            expose(link, old)
+            with mock.patch("builtins.print") as message:
+                expose(link, new)
+                self.assertIn(f"BLOODY_JAVA_ROOT={new}", message.call_args.args[0])
+            self.assertEqual(link.resolve(), old)
+            with mock.patch("builtins.print"):
+                expose(old, new)
+            self.assertFalse(old.is_symlink())
+
     def test_explicit_compiler_and_verified_fetch(self):
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)

@@ -38,6 +38,16 @@ def run(*cmd, **kwargs):
     subprocess.run(cmd, check=True, **kwargs)
 
 
+def expose_output(link, destination):
+    """Expose a verified default build without switching existing installs."""
+    if link.resolve() == destination.resolve():
+        return
+    try:
+        link.symlink_to(destination, target_is_directory=True)
+    except FileExistsError:
+        print(f"Kept {link} unchanged. To test these images, set BLOODY_JAVA_ROOT={destination}.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("versions", nargs="*", type=int, help="Defaults to all five releases")
@@ -66,13 +76,11 @@ def main():
     if args.output:
         dest = args.output.resolve()
     elif MOON:
-        dest = DATA / "bloody-java-0.0.30/dist"
+        dest = DATA / "bloody-java-0.2.0/dist"
     else:
         dest = ROOT / "dist"
     dest.mkdir(parents=True, exist_ok=True)
     check_device(dest)
-    if not args.output and dest.resolve() != (ROOT / "dist").resolve():
-        (ROOT / "dist").symlink_to(dest, target_is_directory=True)
     for version in versions:
         image = dest / f"jdk-{version}"
         if image.exists() or image.is_symlink():
@@ -129,6 +137,8 @@ def main():
                         raise SystemExit(f"JDK {version} build failed ({status})")
                 image = tree / "build/bloody/images" / ("j2sdk-image" if version == 8 else "jdk")
                 publish.publish(version, image, dest)
+    if not args.output:
+        expose_output(ROOT / "dist", dest)
 
 
 if __name__ == "__main__":
