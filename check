@@ -20,6 +20,7 @@ fi
 work=$(mktemp -d "${TMPDIR:-/tmp}/bloody-check.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 python3 "$root/tests/build_safety.py"
+python3 "$root/benchmarks/minecraft/test_benchmark.py"
 python3 "$root/tools/integrity.py" --root "$BLOODY_JAVA_ROOT" "${disk[@]}" "$@"
 python3 "$root/tools/verify.py" --root "$BLOODY_JAVA_ROOT" --report "$work/memory.json" "$@"
 "$root/tools/launcher-test.sh" "$@"

@@ -1,15 +1,19 @@
 """End-to-end data checks without needing a Minecraft download."""
 import itertools
+import csv
+import hashlib
+import json
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
 
-from analysis import compare, check_record
+from analysis import compare, check_record, validate, group, trial_csv
 from metrics import measure
-from run import CASES, MODES, plan, check_runtime, HeatMonitor
+from report import dashboard, markdown
+from run import CASES, MODES, plan, check_runtime, HeatMonitor, digest, HERE, PROJECT
 from server import verify_eula
-from workload import SEED, TICKS, write
+from workload import SEED, TICKS, STANDS, BLOCKS, WARMUP, SPRINT, write
 
 
 class BenchmarkTests(unittest.TestCase):
@@ -142,6 +146,51 @@ class BenchmarkTests(unittest.TestCase):
         row["ticks_ns"][100] += 8000000
         with self.assertRaises(ValueError):
             check_record(row, 1, job, "input", True)
+
+    def test_complete_comparison_before_reporting(self):
+        mc = "1.16.5"
+        pin = json.loads((HERE / "servers.json").read_text())[mc]["sha256"]
+        names = ["run.py", "TickProbe.java", "servers.json", "metrics.py", "workload.py", "server.py"]
+        vm = dict(jvm_sha256="b", manifest="m", commit="c", blood="0.0.30")
+        config = dict(cases=["jdk-8-mc-" + mc], stands=STANDS, blocks_per_tick=BLOCKS, ticks=TICKS,
+                      warmup=WARMUP, seed=SEED, sprint_ticks=SPRINT, timed_allocation_counters=False,
+                      max_heap_mib=2048, initial_heap_mib=1024, mode_flags=MODES, max_start_c=76,
+                      max_busy_pct=20, server_sha256={mc: pin}, jvms={"8": dict(stock={"jvm_sha256": "a"}, bloody=vm)},
+                      harness={n: digest(HERE / n) for n in names}, cpu="fixture", os="Linux",
+                      kernel="test", arch="x86_64", cpus=[2, 3, 4, 5], toolchain_lock=digest(PROJECT / "toolchains.lock"))
+        key = hashlib.sha256((json.dumps(config, sort_keys=True, indent=2) + "\n").encode()).hexdigest()
+        times = self.trial()
+        times.update(warm_start=300000000, warm_end=900000000, stopped=32000000000)
+        base = measure(self.root, times, "bloody", diagnostics=True)
+
+        def sample(n, job, proof=False):
+            block, major, version, position, mode = job
+            bloody = mode == "bloody"
+            return dict(base, configuration=key, sequence=n, block=block, position=position,
+                        minecraft=version, mode=mode, jdk=major, vendor="Olivia" if bloody else "Temurin",
+                        java_version="1.8.0_514-BloodyJava-b01" if bloody else "1.8.0_514-b01",
+                        serial=mode != "stock", tlab=mode == "stock", preflight_c=64, preflight_busy_pct=2,
+                        start_utc="fixture", temperatures=[], finish_c=70, busy_pct=10,
+                        blood_concurrent=123 if proof else 0, blood_bytes=456 if proof else 0)
+
+        cases = [(8, mc)]
+        jobs = plan(cases, tuple(MODES), SEED)
+        rows = [sample(n, job) for n, job in enumerate(jobs, 1)]
+        data = dict(configuration=config, proofs=[sample(1, (0, 8, mc, 0, "bloody"), True)], trials=rows)
+        checks = self.root / "checks.json"
+        checks.write_text(json.dumps([dict(version=8, libjvm_sha256="b", openjdk_commit="c",
+                                           blood_release="0.0.30", manifest_sha256="m")]))
+        self.assertEqual(validate(data, checks), cases)
+        groups = group(data, cases)
+        self.assertNotIn("/*RESULTS*/", dashboard(data, groups))
+        self.assertIn("18 timed launches", markdown(data, groups))
+        self.assertEqual(len(list(csv.DictReader(trial_csv(rows).splitlines()))), 18)
+        for bad in (dict(data, trials=rows[:-1]), dict(data, proofs=[]), dict(data, trials=rows[::-1])):
+            with self.assertRaises(ValueError):
+                validate(bad, checks)
+        checks.write_text(checks.read_text().replace('"b"', '"wrong-vm"'))
+        with self.assertRaisesRegex(ValueError, "Unverified JDK"):
+            validate(data, checks)
 
     def test_bad_log_or_configuration(self):
         for filename, line in [("console.log", "BJ_MEASURE_PASS"), ("console.log", "concurrent="),
