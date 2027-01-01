@@ -12,6 +12,7 @@ from analysis import compare, check_record, validate, group, trial_csv
 from metrics import measure
 from report import dashboard, markdown
 from sensitivity import bounds, render
+from thread_cpu import parse_stat, combine, verify_run
 from run import CASES, MODES, plan, check_runtime, HeatMonitor, digest, HERE, PROJECT
 from server import verify_eula
 from workload import SEED, TICKS, STANDS, BLOCKS, WARMUP, SPRINT, write
@@ -41,6 +42,38 @@ class BenchmarkTests(unittest.TestCase):
         self.assertEqual(bounds([0] * 6), (0, 0))
         with self.assertRaises(ValueError):
             bounds([1] * 5)
+
+    def test_linux_cpu_ticks(self):
+        stat = "15 (a) thread) R " + "0 " * 10 + "31 53 " + "0 " * 6 + "9523 0"
+        self.assertEqual(parse_stat(stat), ((15, 9523), "a) thread", 84))
+        # A thread ID can be reused after a thread exits. Never join these samples.
+        a = (0, 100, {(1, 0): ("main", 1), (2, 0): ("old", 20)})
+        b = (10**9, 111, {(1, 0): ("main", 4), (2, 5): ("new", 1)})
+        c = (2 * 10**9, 125, {(1, 0): ("main", 8), (2, 5): ("new", 10)})
+        result = combine([a, b, c])
+        self.assertEqual(result["thread_ticks"], {"main": 7, "new": 9})
+        self.assertEqual(result["process_ticks"], 25)
+        with self.assertRaises(ValueError):
+            combine([a, c])
+
+    def test_diagnostic_modes(self):
+        log = "BJ_WARM_BEGIN\nBJ_WARM_PASS\nBJ_MEASURE_BEGIN\nBJ_MEASURE_PASS\nStopping server\n"
+        (self.root / "console.log").write_text(log)
+        times = dict(measure_start=0, measure_end=30 * 10**9)
+        probe = self.root / "probe.tsv"
+        for mode, tlab, serial in [("stock", "true", "false"), ("serial_tlab", "true", "true"),
+                                  ("no_tlab", "false", "false"), ("serial", "false", "true")]:
+            gc = "Copy,MarkSweepCompact" if serial == "true" else "G1 Young Generation"
+            counters = "".join(f"{i * 250000000}\t{i * 125000000}\t0\n" for i in range(120))
+            probe.write_text(f"VM\t25.0.5.1+2-LTS\tEclipse Adoptium\t{gc}\t{tlab}\t4\t{serial}\t2147483648\n"
+                             + counters)
+            result = verify_run(self.root, mode, "1.16.5", times)
+            self.assertEqual(result["tlab"], tlab == "true")
+            self.assertEqual(result["probe_cores"], 0.5)
+            with self.assertRaises(ValueError):
+                verify_run(self.root, "stock" if mode != "stock" else "no_tlab", "1.16.5", times)
+            with self.assertRaises(ValueError):
+                verify_run(self.root, mode, "26.4.1", times)
 
     def test_hot_run_cannot_be_scored(self):
         heat = HeatMonitor()

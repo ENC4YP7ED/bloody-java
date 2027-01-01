@@ -70,3 +70,16 @@ By default, the runner waits until the selected CPUs average at most 20% busy ov
 - **Comparisons** use medians of six run-level metrics. Paired changes use the median of the six within-block percentage changes. The min–max range and direction count show variation across blocks. No inference about statistical significance is made.
 
 This is a fixed, zero-player workload on a real dedicated server. It does not measure multiplayer capacity, network latency, mod or plugin behavior, first-time world generation or long-uptime stability.
+
+## Optional CPU diagnostic
+
+After the full comparison, [thread_cpu.py](thread_cpu.py) can help identify which threads account for a difference in CPU time. It launches Minecraft 1.16.5 and 26.4.1 on Java 25 with the same snapshots and CPU limits. Each version runs once on each of four Temurin configurations (G1 or Serial GC, with or without TLABs) and once on Bloody Java. These ten extra launches have a fixed order. They are exploratory and excluded from the scored results.
+
+```bash
+python3 benchmarks/minecraft/thread_cpu.py --work "$WORK" --images "$PWD/dist" \
+  --eula "$EULA" --output "$WORK/thread-cpu"
+```
+
+The observer follows only its own child processes and matches both the JVM executable and the game directory. At roughly one-second intervals within the measured phase, it reads the Linux user and system CPU time counters for the process and each live thread. Divide the change in ticks by the system clock ticks per second and the elapsed seconds to obtain the average number of logical CPUs used. The Java probe checks the process total over a slightly longer window. An absolute disagreement above 0.4 CPUs fails the diagnostic.
+
+Thread totals use differences between adjacent observations of the same thread ID and start time. Names can be truncated and identical names are combined. Short-lived threads and the time just before a thread exits can be missed. Scheduling, compilation and the small difference between sampling windows can all affect these figures. Each completed launch writes one JSON file. Rerunning the same command after an interruption keeps completed diagnostics.
