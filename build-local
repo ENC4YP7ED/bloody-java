@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Use the five OpenJDK repositories in this source archive for ./build."""
+from pathlib import Path
+import os
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parent
+MIRRORS = ROOT / "openjdk"
+
+
+def main(args):
+    verify = args == ["--check"]
+    # Redirect only the OpenJDK repository prefix and only in this process tree.
+    # No user Git configuration is written. Other build tools can be supplied
+    # locally or downloaded separately using the normal --fetch-tools option.
+    n = int(os.environ.get("GIT_CONFIG_COUNT", "0"))
+    os.environ[f"GIT_CONFIG_KEY_{n}"] = f"url.{MIRRORS.as_uri()}/.insteadOf"
+    os.environ[f"GIT_CONFIG_VALUE_{n}"] = "https://github.com/openjdk/"
+    os.environ["GIT_CONFIG_COUNT"] = str(n + 1)
+    os.environ["GIT_ALLOW_PROTOCOL"] = "file"
+    pins = {}
+    for line in (ROOT / "versions.lock").read_text().splitlines():
+        if line.strip() and not line.startswith("#"):
+            version, tag, commit, _ = line.split()
+            pins[version] = (tag, commit)
+    if list(pins) != ["8", "11", "16", "21", "25"]:
+        sys.exit("Unexpected versions.lock")
+    for v, (tag, commit) in pins.items():
+        name = f"jdk{v}u.git"
+        if not (MIRRORS / name / "HEAD").is_file():
+            sys.exit(f"Missing OpenJDK {v} mirror. Extract the full source archive.")
+        ref = f"refs/tags/{tag}^{{}}"
+        remote = f"https://github.com/openjdk/{name}"
+        row = subprocess.check_output(
+            ["git", "ls-remote", "--exit-code", remote, ref], text=True)
+        if row.split() != [commit, ref]:
+            sys.exit(f"Wrong OpenJDK {v} commit")
+        print(f"OpenJDK {v}  {commit}  {name}", flush=True)
+    if not verify:
+        os.execv(ROOT / "build", [str(ROOT / "build"), *args])
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
