@@ -32,10 +32,18 @@ def unpack(name, work):
 
 
 def compiler(work, fetch):
-    if path := os.environ.get("BLOOD") or shutil.which("blood"):
-        return Path(shutil.which(path) or path).resolve()
+    # An explicit override is checked by kernel.py. With --fetch-tools, a
+    # different compiler on PATH must not override the pinned distribution.
+    explicit = os.environ.get("BLOOD")
+    if path := explicit or shutil.which("blood"):
+        exe = Path(shutil.which(path) or path).resolve()
+        if explicit or not fetch:
+            return exe
+        identity = subprocess.run([exe, "--version"], capture_output=True, text=True, timeout=30)
+        if identity.returncode == 0 and identity.stdout.startswith("blood 0.0.30 "):
+            return exe
     if not fetch:
-        raise RuntimeError("Set BLOOD to the Blood 0.0.28 compiler or use --fetch-tools")
+        raise RuntimeError("Set BLOOD to the Blood 0.0.30 compiler or use --fetch-tools")
     matches = [p for p in unpack("blood", work).rglob("blood") if p.is_file() and os.access(p, os.X_OK)]
     if len(matches) != 1:
         raise RuntimeError("Unexpected Blood toolchain layout")

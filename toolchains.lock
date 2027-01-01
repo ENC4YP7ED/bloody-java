@@ -1,5 +1,5 @@
 # tool, archive length, SHA-256, URL for the optional Linux x86-64 bootstrap
-blood  149681457  6722f48ec0407017595c0539682077132385607710f1657e3766884a6483365b  https://github.com/anomalyco/blood/releases/download/v0.0.28/blood-0.0.28-linux-x86_64.tar.gz
+blood  136224757  634709a5df3dcea0b6922ad6d48c426cfe92987f1457c4a13e678ab4915cf1ab  https://github.com/anomalyco/blood/releases/download/v0.0.30/blood-0.0.30-linux-x86_64.tar.gz
 8  103576533  27eda854481d20806d918b30cdd417c6bed4fd15882e24f3595dc8ae7fb5d095  https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u514-b01/OpenJDK8U-jdk_x64_linux_hotspot_8u514b01.tar.gz
 11  195756795  3119b6dd17543e8e61fd0186f9325414bf2601270bf1edf8a314b9a51c5fb89d  https://github.com/adoptium/temurin11-binaries/releases/download/jdk-11.0.33.1%2B1/OpenJDK11U-jdk_x64_linux_hotspot_11.0.33.1_1.tar.gz
 16  205463525  323d6d7474a359a28eff7ddd0df8e65bd61554a8ed12ef42fd9365349e573c2c  https://github.com/adoptium/temurin16-binaries/releases/download/jdk-16.0.2%2B7/OpenJDK16U-jdk_x64_linux_hotspot_16.0.2_7.tar.gz

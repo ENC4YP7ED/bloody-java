@@ -16,7 +16,7 @@ import integrity
 from report import image_identity
 from verify import ROOT, VERSIONS, require
 
-NAME = "bloody-java-0.1.0-blood-0.0.28"
+NAME = "bloody-java-0.2.0"
 KIT = NAME + "-linux-x86_64.tar.gz"
 SOURCE = NAME + "-source.tar.gz"
 

@@ -27,7 +27,7 @@ else
     esac
     flags+=(--with-native-debug-symbols=none --with-jvm-features="$gc"
             --with-version-opt=BloodyJava --with-version-build="$build" --without-version-pre
-            --with-vendor-version-string=Bloody-Java-0.1 --disable-warnings-as-errors)
+            --with-vendor-version-string=Bloody-Java-0.2.0 --disable-warnings-as-errors)
     if [[ $version -le 16 ]]; then flags+=(--with-extra-cflags=-std=gnu11); fi
 fi
 exec bash configure "${flags[@]}"

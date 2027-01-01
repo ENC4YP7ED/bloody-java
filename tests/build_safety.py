@@ -13,6 +13,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+import bootstrap
 import publish
 import guard
 import verify
@@ -22,6 +23,26 @@ from integrate import PINS
 
 
 class BuildSafety(unittest.TestCase):
+    def test_explicit_compiler_and_verified_fetch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            local = directory / "blood"
+            local.write_text("#!/bin/sh\necho 'blood 0.0.28 (old)'\n")
+            local.chmod(0o755)
+            verified = directory / "pinned"
+            verified.mkdir()
+            (verified / "blood").write_text("#!/bin/sh\n")
+            (verified / "blood").chmod(0o755)
+            with mock.patch.dict(os.environ, {"PATH": tmp}, clear=True), \
+                    mock.patch.object(bootstrap, "unpack", return_value=verified) as download:
+                self.assertEqual(bootstrap.compiler(directory, False), local)
+                self.assertEqual(bootstrap.compiler(directory, True), verified / "blood")
+                local.write_text("#!/bin/sh\necho 'blood 0.0.30 (pinned)'\n")
+                self.assertEqual(bootstrap.compiler(directory, True), local)
+                os.environ["BLOOD"] = str(verified / "blood")
+                self.assertEqual(bootstrap.compiler(directory, True), verified / "blood")
+                download.assert_called_once_with("blood", directory)
+
     def test_direct_probe_distinguishes_startup_noise_from_missing_payloads(self):
         def measure(errors, missed_calls=0):
             samples = iter(errors)
@@ -160,7 +181,7 @@ class BuildSafety(unittest.TestCase):
         (image / "bloody.version").write_text("25\n")
         (image / "bloody.sha256").write_text("initial")
         receipt = {"version": 25, "openjdk_commit": PINS[25], "libjvm_sha256": integrity.digest(jvm),
-                   "native_binaries": 1, "blood_release": "0.0.28",
+                   "native_binaries": 1, "blood_release": "0.0.30",
                    "verified": {"counters": dict.fromkeys(verify.FIELDS, [1, 1])}}
         (image / "bloody.json").write_text(json.dumps(receipt))
         return image, receipt

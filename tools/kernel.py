@@ -29,8 +29,8 @@ def output(*cmd):
 
 def build(out, blood):
     identity = output(blood, "--version").strip()
-    if not identity.startswith("blood 0.0.28 "):
-        sys.exit(f"Blood 0.0.28 required, got {identity!r}")
+    if not identity.startswith("blood 0.0.30 "):
+        sys.exit(f"Blood 0.0.30 required, got {identity!r}")
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="kernel-", dir=out) as name:
         tmp = Path(name)
