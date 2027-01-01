@@ -11,6 +11,7 @@ from unittest.mock import patch
 from analysis import compare, check_record, validate, group, trial_csv
 from metrics import measure
 from report import dashboard, markdown
+from sensitivity import bounds, render
 from run import CASES, MODES, plan, check_runtime, HeatMonitor, digest, HERE, PROJECT
 from server import verify_eula
 from workload import SEED, TICKS, STANDS, BLOCKS, WARMUP, SPRINT, write
@@ -33,6 +34,13 @@ class BenchmarkTests(unittest.TestCase):
                 self.assertEqual([p for p, _ in group], [1, 2, 3])
                 permutations.append(tuple(m for _, m in group))
             self.assertCountEqual(permutations, itertools.permutations(MODES))
+
+    def test_round_sensitivity(self):
+        self.assertEqual(bounds([2, 1, 7, 3, 5, 6]), (3, 5))
+        self.assertEqual(bounds([-3, -2, -1, 2, 3, 100]), (-1, 2))
+        self.assertEqual(bounds([0] * 6), (0, 0))
+        with self.assertRaises(ValueError):
+            bounds([1] * 5)
 
     def test_hot_run_cannot_be_scored(self):
         heat = HeatMonitor()
@@ -185,6 +193,21 @@ class BenchmarkTests(unittest.TestCase):
         self.assertNotIn("/*RESULTS*/", dashboard(data, groups))
         self.assertIn("18 timed launches", markdown(data, groups))
         self.assertEqual(len(list(csv.DictReader(trial_csv(rows).splitlines()))), 18)
+        host = dict(primary_cpus=config["cpus"], configuration=key,
+                    trials=[dict(sequence=r["sequence"], start_utc="fixture", sibling_busy_pct=12.5)
+                            for r in rows])
+        report = render(data, cases, host)
+        self.assertIn("0.0% to 0.0% | No", report)
+        self.assertNotIn("Uncapped sprint throughput", report)
+        self.assertIn("12.5% | 12.5% | 12.5%", report)
+        with self.assertRaises(ValueError):
+            render(data, cases, dict(host, trials=host["trials"][:-1]))
+        for change in (dict(sequence=2), dict(start_utc="later"), dict(sibling_busy_pct=101)):
+            observations = [dict(host["trials"][0], **change), *host["trials"][1:]]
+            with self.assertRaises(ValueError):
+                render(data, cases, dict(host, trials=observations))
+        with self.assertRaises(ValueError):
+            render(data, cases, dict(host, primary_cpus=[1, 2, 3, 4]))
         for bad in (dict(data, trials=rows[:-1]), dict(data, proofs=[]), dict(data, trials=rows[::-1])):
             with self.assertRaises(ValueError):
                 validate(bad, checks)

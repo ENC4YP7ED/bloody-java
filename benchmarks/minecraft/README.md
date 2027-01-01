@@ -39,6 +39,16 @@ The full plan runs eight separate allocator proofs and 144 timed launches. Allow
 
 The output directory contains a Markdown report, a standalone `benchmark.html`, a CSV with one row per timed run and a compact `samples.json` containing raw samples, launch order, machine details, checksums and the separate proofs. To recheck the published data without launching a server, pass `samples.json` to [report.py](report.py). Use `--checks /path/to/checks.json` to verify every measured Bloody VM against a five-image `./check --report` run. The report generator validates the plan and recomputes the per-run metrics. It refuses to summarize a partial plan. Retain the report and remove the private workspace when finished with the snapshots and downloads.
 
+To see whether a single round changes a comparison, run the following from the repository root. The optional host file adds a table of CPU activity on sibling threads during measured ticks. Omit that option for a new run without a separate host observer.
+
+```bash
+evidence=verification/blood-0.0.30
+python3 benchmarks/minecraft/sensitivity.py "$evidence/minecraft/samples.json" \
+  --checks "$evidence/checks.json" --host "$evidence/host.json"
+```
+
+The analysis recomputes the paired median six times, each time removing a different round. A range that crosses zero means one round can change the direction of the result. The main scores always use all six rounds.
+
 ## Workload and timing
 
 Every run starts a fresh JVM with `-Xms1G -Xmx2G -XX:ActiveProcessorCount=4` on the same CPUs. The game uses a fixed-seed flat world, peaceful difficulty, view and simulation distances of six, and four force-loaded chunks. The first launch for each server version creates the snapshot with the lowest selected compatible Temurin major for that version. Each trial copies and hashes the snapshot before launching. Worlds may differ between independent preparations, for example in entity UUIDs. Within one experiment the initial files for a server version are identical.
