@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Bloody Java · Minecraft benchmarks</title>
+<style>
+:root{color-scheme:dark;--dim:#a7a7a7;--line:#303030;--main:#fafafa;--card:#0d0d0d;scrollbar-color:#777 #111;font:15px/1.5 Inter,system-ui,sans-serif;background:#000;color:var(--main);accent-color:#ddd}
+*{box-sizing:border-box}
+body,h1,h2,h3,p{margin:0}
+::selection{background:#eee;color:black}
+a{color:inherit;text-decoration:none}
+button{color:inherit;font:inherit;cursor:pointer;background:transparent;border:0;padding:0;border-radius:6px}
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:2px solid white;outline-offset:3px}
+body{display:grid;grid-template-columns:217px minmax(0,1fr);font-variant-numeric:tabular-nums}
+aside{padding:30px 19px;border-right:1px solid var(--line);display:flex;flex-direction:column;position:sticky;top:0;height:100dvh;background:#080808}
+.brand{font-size:18px;font-weight:650;letter-spacing:-.7px;display:flex;gap:12px;align-items:center;margin:0 6px}
+.brand svg{height:30px;width:25px}
+.version,.cap,.num,th,.eyebrow{font:500 11px/1.45 ui-monospace,monospace;text-transform:uppercase;letter-spacing:1px;color:var(--dim)}
+.version{margin:10px 0 42px 44px}
+nav{display:grid;gap:6px}
+nav a,.export{display:flex;gap:12px;align-items:center;padding:11px 12px;font-weight:500;font-size:14px;color:#bbb;border-radius:7px}
+nav a[aria-current],nav a:hover,.export:hover{background:#1d1d1d;color:white}
+nav a[aria-current] span{color:white}
+.export{margin-top:auto;border:1px solid #444;color:white;justify-content:center;min-height:44px}
+main{width:min(100%,1250px);margin:0 auto;padding:36px clamp(24px,4vw,70px) 65px;min-width:0}
+.top{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:500;color:#bbb}
+.top span{color:#777;margin:0 .6em}
+h1{font-size:clamp(34px,4vw,58px);letter-spacing:-.06em;line-height:1.04;font-weight:580;margin:34px 0 16px}
+h2{font-size:27px;font-weight:580;letter-spacing:-1px;line-height:1.25}
+.lead,p{color:#b4b4b4;max-width:78ch}
+.lead{font-size:16px}
+header{margin-bottom:34px}
+section{scroll-margin:20px}
+.options{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:18px 14px;margin-bottom:16px}
+.switch{display:flex;align-items:center;flex-wrap:wrap;gap:4px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:9px}
+.switch button{padding:8px 13px;font-size:13px;line-height:1.4;color:#b8b8b8;font-weight:540}
+.switch button:hover{background:#262626;color:#fff}
+.switch button[aria-pressed=true]{color:#111;background:#eee}
+.panel{border:1px solid var(--line);border-radius:12px;background:#090909;overflow:hidden}
+.heading{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:20px 24px;flex-wrap:wrap}
+h3{font-weight:550;letter-spacing:-.45px;font-size:18px}
+.key{color:#ccc;display:flex;gap:18px;font-size:13px;flex-wrap:wrap}
+.key span{display:inline-flex;align-items:center;gap:7px}
+.key i{height:9px;width:16px;border-radius:2px}
+.ref{background:#858585}
+.bj{background:#fafafa}
+.row,.labels{display:grid;width:100%;padding:14px 24px;align-items:center;gap:12px;text-align:left;grid-template-columns:132px minmax(55px,1fr) 83px 76px 24px;border-top:1px solid #262626;border-radius:0}
+.labels{padding-block:10px;background:#121212}
+.labels>*:nth-child(n+3),.values,.change{text-align:right}
+.row:hover,.row[aria-pressed=true]{background:#171717}
+.row[aria-pressed=true]{box-shadow:inset 3px 0 0 #eee}
+.row strong{display:block;font-size:15px;font-weight:570}
+.row small,.values span{display:block;color:var(--dim);font-size:13px}
+.row .values{font:500 14px/1.55 ui-monospace,monospace}
+.bars{display:grid;gap:6px;border-right:1px solid #333;background:linear-gradient(to right,#202020 1px,transparent 1px);background-size:25% 100%}
+.bars i{display:block;height:10px;border-radius:0 2px 2px 0}
+.arrow{width:9px;height:9px;justify-self:end;margin-right:5px;border-right:1.5px solid #bbb;border-bottom:1.5px solid #bbb;transform:rotate(-45deg)}
+.change{font-size:15px;letter-spacing:-.2px;font-weight:510}
+.caption{padding:15px 24px;color:var(--dim);border-top:1px solid var(--line);font-size:13px}
+.detail,.method{margin-top:48px}
+.detail p,.method p{margin:10px 0 18px;font-size:14px}
+.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;text-align:right;white-space:nowrap}
+th,td{padding:13px 22px}
+th:first-child,td:first-child{text-align:left}
+th{background:#141414;font-weight:normal}
+td{border-top:1px solid #252525;color:#ccc}
+td:nth-child(4){color:white;font-weight:600}
+tfoot{background:#111;font-weight:600}
+.method{border-top:1px solid var(--line);padding-top:32px}
+.method .eyebrow{display:block;margin:25px 0 8px;letter-spacing:.5px}
+@media(max-width:1110px){
+body{display:block}aside{height:auto;position:static;display:flex;flex-direction:row;align-items:center;gap:10px;padding:15px 24px;justify-content:space-between;border:0;border-bottom:1px solid var(--line)}
+nav{display:flex}.version{display:none}.export{margin:0}main{padding-top:23px}
+}
+@media(max-width:760px){
+aside{flex-wrap:wrap;padding:13px 14px 7px;gap:8px}.brand{font-size:17px}
+nav{order:3;justify-content:space-between;width:100%;gap:0}nav a{font-size:13px;padding:11px 10px;gap:7px}
+main{padding:20px 14px 42px}.top{font-size:12px}.lead{font-size:14px}h1{margin-top:22px}
+.options{gap:10px}.switch{width:100%}.switch button{flex:1;white-space:nowrap;min-height:38px;font-size:13px;padding:7px 10px}
+.row,.labels{padding:12px;gap:8px;grid-template-columns:76px minmax(30px,1fr) 59px 60px}.arrow{display:none}
+.row strong,.change{font-size:13px}.row small,.row .values,.values span{font-size:12px}.cap{font-size:10px;letter-spacing:.25px}
+.caption,.heading{padding:14px}.caption{font-size:12px}.detail,.method{margin-top:32px}th,td{padding:12px 14px}
+}
+@media(max-width:500px){#metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:365px){.num{display:none}.row,.labels{gap:5px;padding:10px 8px;grid-template-columns:66px minmax(12px,1fr) 54px 58px}.row .values,.values span{font-size:11px}.top span{margin:0 .15em}}
+@media(forced-colors:active){button{border:1px solid ButtonText}.bj,.ref{forced-color-adjust:none}button[aria-pressed=true]{outline:1px solid Highlight}}
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand">
+    <svg aria-hidden="true" viewBox="0 0 26 30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M13 1 25 8 13 15 1 8Z M1 8v14l12 7 12-7V8M13 15v14M1 15l12 7 12-7"/><path d="m7 5 12 7v13" /></svg>
+    Bloody Java
+  </div>
+  <div class="version">0.2.0</div>
+  <nav aria-label="Report">
+    <a href="#overview" aria-current="location"><span class="num">01</span>Compare</a>
+    <a href="#blocks"><span class="num">02</span>Run details</a>
+    <a href="#method"><span class="num">03</span>Method</a>
+  </nav>
+  <button class="export" id="download"><span aria-hidden="true">↓</span> Export CSV</button>
+</aside>
+<main id="overview">
+  <header>
+    <div class="top"><div>JVM benchmarks <span>/</span> Minecraft</div><time id="day"></time></div>
+    <h1>Minecraft server</h1>
+    <p class="lead" id="overview-info"></p>
+  </header>
+  <section aria-label="Benchmark comparison">
+    <div class="options">
+      <div class="switch" id="metrics" role="group" aria-label="Metric"></div>
+      <div class="switch" id="modes" role="group" aria-label="Comparison baseline">
+        <button data-key="stock" aria-pressed="true">Temurin</button>
+        <button data-key="serial" aria-pressed="false">Matched</button>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="heading">
+        <h3 id="metric-title"></h3>
+        <div class="key"><span><i class="ref"></i><b id="ref-name"></b></span><span><i class="bj"></i>Bloody Java</span></div>
+      </div>
+      <div class="labels cap"><span>JDK / Server</span><span>Median of 6</span><span id="unit"></span><span>Paired Δ</span></div>
+      <div id="rows" role="group" aria-label="Choose a Java and Minecraft pairing"></div>
+      <div class="caption" id="explain" aria-live="polite"></div>
+    </div>
+  </section>
+  <section class="detail" id="blocks">
+    <h2 id="selected"></h2>
+    <p id="spread"></p>
+    <div class="scroll panel" role="region" aria-label="Six blocks by runtime" tabindex="0">
+      <table>
+        <thead><tr><th>Block</th><th>Temurin</th><th>Matched</th><th>Bloody Java</th><th id="delta-label"></th></tr></thead>
+        <tbody id="block-rows"></tbody><tfoot id="median"></tfoot>
+      </table>
+    </div>
+  </section>
+  <section class="method" id="method">
+    <h2>How to read the results</h2>
+    <span class="eyebrow">The workload</span>
+    <p>Each launch restores the same world for that server version. Vanilla commands rotate 128 armor stands and change 1,024 blocks every tick. A 200-tick warmup precedes 600 timed ticks at a target of 20 TPS. The two newer servers also run a separate 2,000-tick sprint without the normal speed cap. No players joined.</p>
+    <span class="eyebrow">The three runtimes</span>
+    <p>Temurin uses the stock collector and allocation settings. Matched uses the same Temurin build with Serial GC and thread-local allocation buffers disabled. Bloody Java uses those settings with Blood 0.0.30. The builds also differ in how the JVM was compiled. Each server and JDK pairing has a separate proof run with Blood counters enabled. Timed runs leave them off.</p>
+    <span class="eyebrow">The comparison</span>
+    <p>Each block includes all three runtimes. Their launch order changes across the six blocks. The bars show the median of each runtime's six measurements, from zero to the highest displayed median. The paired change is the median of six individual changes, each calculated as (Bloody ÷ baseline − 1) × 100. It can differ from the ratio of the two bars. The range shows observed variation.</p>
+    <span class="eyebrow">Environment</span>
+    <p id="environment"></p>
+  </section>
+  <noscript>Use the Markdown report for a static comparison or enable JavaScript in this file.</noscript>
+</main>
+<script>
+"use strict";
+const data = /*RESULTS*/;
+const metrics = {
+  mean_mspt: ["Tick time", "Average tick time", "ms", 2, "Mean server work per sampled tick. A tick has 50 ms to finish at 20 TPS."],
+  p95_mspt: ["p95", "95th percentile tick time", "ms", 2, "95% of sampled ticks finished within this time in each run."],
+  rss_mib: ["Memory", "Resident memory", "MiB", 1, "Median process RSS over each measured interval, including heap and native memory."],
+  startup_s: ["Startup", "Time to server ready", "seconds", 2, "Elapsed time from launching the process to the server's Done message."],
+  cpu_s: ["CPU", "Process CPU time", "seconds", 2, "Sum of CPU time across JVM threads between the first and last measured polls."],
+  sprint_tps: ["Sprint", "Uncapped sprint", "TPS", 0, "Server-reported ticks per second. Only the two modern server versions support this test."]
+};
+const byId = id => document.getElementById(id);
+let key = "mean_mspt", ref = "stock", choice = 0;
+const format = n => n.toFixed(metrics[key][3]);
+const percent = n => Math.abs(n)<.05?"0.0%":(n>0?"+":"") + n.toFixed(1) + "%";
+const label = item => "Java "+item.jdk+" · Minecraft "+item.minecraft;
+const baseline = () => ref==="serial"?"Matched":"Temurin";
+function element(tag, text, cls){
+  const node=document.createElement(tag);
+  if(text!==undefined) node.textContent=text;
+  if(cls) node.className=cls;
+  return node;
+}
+function details(){
+  const item=data.groups[choice], change=item.paired[ref][key];
+  byId("selected").textContent=label(item);
+  byId("spread").textContent="Bloody Java "+(key==="sprint_tps"?"had higher throughput":"used less "+({rss_mib:"memory",cpu_s:"CPU time",startup_s:"startup time"}[key]||"tick time"))+" in "+change.better+" of 6 blocks. Paired changes ranged from "+percent(change.min)+" to "+percent(change.max)+". Values in "+metrics[key][2]+".";
+  byId("delta-label").textContent="Δ vs "+baseline();
+  const body=byId("block-rows"), footer=byId("median");
+  body.replaceChildren();footer.replaceChildren();
+  const rows=data.rows.filter(r=>r.jdk===item.jdk && r.minecraft===item.minecraft);
+  for(let block=1;block<=7;block++){
+    const tr=element("tr");
+    tr.append(element("td",block===7?"Median":block));
+    for (const mode of ["stock","serial","bloody"]){
+      const value=block===7?item.values[mode][key]:rows.find(r=>r.mode===mode && r.block===block).metrics[key];
+      tr.append(element("td",format(value)));
+    }
+    tr.append(element("td",percent(block===7?change.median:change.changes[block-1])));
+    (block===7?footer:body).append(tr);
+  }
+}
+function render(){
+  const view=data.groups.map((g,i)=>[g,i]).filter(([g])=>key in g.values.bloody);
+  if(!view.some(([,i])=>i===choice)) choice=view[0][1];
+  const high=Math.max(...view.flatMap(([g])=>[g.values[ref][key],g.values.bloody[key]]));
+  const spec=metrics[key];
+  byId("ref-name").textContent=baseline();
+  byId("metric-title").textContent=spec[1];
+  byId("unit").textContent=spec[2];
+  byId("explain").textContent=(key==="sprint_tps"?"Higher":"Lower")+" is better. "+spec[4]+(ref==="serial"?" Matched uses Temurin with Serial GC and TLABs disabled.":"");
+  const list=byId("rows");
+  list.replaceChildren();
+  for(const [g,i] of view){
+    const row=element("button",undefined,"row");
+    row.setAttribute("aria-pressed",i===choice);
+    row.setAttribute("aria-controls","blocks");
+    const a=g.values[ref][key], b=g.values.bloody[key], d=percent(g.paired[ref][key].median);
+    row.setAttribute("aria-label",label(g)+". "+baseline()+" "+format(a)+", Bloody Java "+format(b)+" "+spec[2]+". Paired change "+d+". Show blocks.");
+    const id=element("span"), bars=element("span",undefined,"bars"), values=element("span",undefined,"values");
+    id.append(element("strong","Java "+g.jdk),element("small",g.minecraft));
+    for (const [k,value] of [["ref",a],["bj",b]]){
+      const bar=element("i",undefined,k);bar.style.width=(100*value/high)+"%";bars.append(bar);
+    }
+    values.append(element("span",format(a)),document.createTextNode(format(b)));
+    row.append(id,bars,values,element("span",d,"change"),element("span","","arrow"));
+    row.addEventListener("click",()=>{
+      choice=i;
+      for(const r of list.children)r.setAttribute("aria-pressed",row===r);
+      details();
+      byId("blocks").scrollIntoView({block:"start"});
+      byId("selected").setAttribute("tabindex","-1");
+      byId("selected").focus({preventScroll:true});
+    });
+    list.append(row);
+  }
+  details();
+}
+for(const [id,spec] of Object.entries(metrics)){
+  if(!data.groups.some(g=>id in g.values.bloody)) continue;
+  const btn=element("button",spec[0]);
+  btn.dataset.key=id;btn.setAttribute("aria-pressed",key===id);
+  byId("metrics").append(btn);
+}
+for (const name of ["metrics","modes"]){
+  const area=byId(name);
+  for (const button of area.children) button.addEventListener("click",()=>{
+    if(name==="metrics")key=button.dataset.key;else ref=button.dataset.key;
+    for(const btn of area.children)btn.setAttribute("aria-pressed",btn===button);
+    render();
+  });
+}
+byId("download").addEventListener("click",()=>{
+  const link=element("a");
+  link.href=URL.createObjectURL(new Blob([data.csv],{type:"text/csv;charset=utf-8"}));
+  link.download="bloody-java-0.2.0-minecraft.csv";
+  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+});
+byId("day").textContent=data.date+" UTC";
+byId("overview-info").textContent=data.trials+" timed launches across "+new Set(data.groups.map(g=>g.jdk)).size+" JDKs. Select a pairing for the six individual comparisons.";
+byId("environment").textContent=data.cpu+" · Linux x86-64 · 4 logical CPUs · 1–2 GiB heap · "+data.samples.toLocaleString("en-US")+" observed tick durations · "+data.proofs+" proof runs. Results are specific to this shared host and isolated workload.";
+const nav=[...document.querySelectorAll("nav a")];
+function locationMarker(){
+  let current=nav[0];
+  for (const a of nav.slice(1)) if(document.querySelector(a.hash).getBoundingClientRect().top<=65)current=a;
+  if(window.scrollY+innerHeight>=document.documentElement.scrollHeight-4)current=nav.at(-1);
+  for(const a of nav){
+    if(a===current)a.setAttribute("aria-current","location");
+    else a.removeAttribute("aria-current");
+  }
+}
+addEventListener("scroll",locationMarker,{passive:true});
+render();locationMarker();
+</script>
+</body>
+</html>

@@ -1,0 +1,180 @@
+"""End-to-end data checks without needing a Minecraft download."""
+import itertools
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from analysis import compare, check_record
+from metrics import measure
+from run import CASES, MODES, plan, check_runtime, HeatMonitor
+from server import verify_eula
+from workload import SEED, TICKS, write
+
+
+class BenchmarkTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+
+    def test_orders(self):
+        orders = list(plan(CASES, tuple(MODES), SEED))
+        self.assertEqual(len(orders), len(CASES) * 18)
+        self.assertEqual(orders, list(plan(CASES, tuple(MODES), SEED)))
+        for v, mc in CASES:
+            permutations = []
+            for block in range(1, 7):
+                group = [(p, mode) for b, j, m, p, mode in orders if (j, m, b) == (v, mc, block)]
+                self.assertEqual([p for p, _ in group], [1, 2, 3])
+                permutations.append(tuple(m for _, m in group))
+            self.assertCountEqual(permutations, itertools.permutations(MODES))
+
+    def test_hot_run_cannot_be_scored(self):
+        heat = HeatMonitor()
+        with patch("run.temperature", side_effect=[None, 92, 82, 92, 93, 92, 98]):
+            for i in range(5):
+                heat(i * 10**9)
+            self.assertEqual(len(heat.samples), 4)
+            with self.assertRaises(RuntimeError):
+                heat(5 * 10**9)
+            with self.assertRaises(RuntimeError):
+                HeatMonitor()(0)
+
+    def test_exact_vm(self):
+        for major, version, vendor, mode in [
+                (8, "1.8.0_514-BloodyJava-b01", "Olivia", "bloody"),
+                (8, "1.8.0_514-b01", "Temurin", "stock"),
+                (11, "11.0.33.1+1", "Eclipse Adoptium", "serial"),
+                (16, "16.0.2+7", "Eclipse Foundation", "stock"),
+                (21, "21.0.13.1+2-LTS", "Eclipse Adoptium", "stock"),
+                (25, "25.0.5.1+2-BloodyJava", "Olivia", "bloody")]:
+            result = dict(java_version=version, vendor=vendor)
+            check_runtime(result, major, mode)
+            with self.assertRaises(ValueError):
+                check_runtime(result, major, "stock" if mode == "bloody" else "bloody")
+            with self.assertRaises(ValueError):
+                check_runtime(dict(result, java_version=version + "-old"), major, mode)
+
+    def test_existing_eula_required_and_unmodified(self):
+        f = self.root / "eula.txt"
+        for text in ["#eula=true\neula=false\n", "eula=false", "eula=true?"]:
+            f.write_text(text)
+            with self.assertRaises(ValueError):
+                verify_eula(f)
+            self.assertEqual(f.read_text(), text)
+
+    def test_server_packs(self):
+        for v in set(mc for _, mc in CASES):
+            world = self.root / v
+            write(world, v)
+            done, = (world / "datapacks").rglob("done.mcfunction")
+            self.assertIn("614400", done.read_text())
+            self.assertIn("76800", done.read_text())
+            self.assertEqual("BJ_SPRINT_PASS" in done.read_text(), v in ("1.21.11", "26.4.1"))
+            self.assertFalse((world / "eula.txt").exists())
+
+    def trial(self, stall=False):
+        rows = ["VM\t1.8.0_514-b01\tOlivia\tCopy,MarkSweepCompact\tfalse\t4\ttrue\t2147483648"]
+        ring = list(range(100))
+        for i in range(121):
+            for j in range(5):
+                ring[(i * 5 + j) % 100] = 1000000 + i * 5 + j
+            if stall and 45 < i < 61:
+                continue
+            rows.append("\t".join(map(str, [10**9 + i * 250000000, i * 10000000,
+                                             i // 10, i // 5, 800000, 900000, 1234567, *ring])))
+        (self.root / "probe.tsv").write_text("\n".join(rows))
+        (self.root / "console.log").write_text(
+            "BJ_WARM_BEGIN\nBJ_WARM_PASS\nBJ_END\nBJ_MEASURE_BEGIN\nBJ_MEASURE_PASS\n"
+            "BJ_END\nStopping server\nBLOODY_JAVA serial=9/200 concurrent=123/456\n")
+        return {"spawn": 0, "ready": 100000000, "populated": 200000000,
+                "measure_start": 10**9, "measure_end": 31 * 10**9}
+
+    def test_ring_wrap_and_count(self):
+        row = measure(self.root, self.trial(), "bloody", diagnostics=True)
+        self.assertEqual(row["metrics"]["sample_ticks"], TICKS)
+        self.assertEqual(row["metrics"]["tps"], 20.0)
+        self.assertEqual(row["metrics"]["gc_count"], 12)
+        self.assertEqual(row["blood_concurrent"], 123)
+
+    def test_counters_must_be_off_for_timing(self):
+        times = self.trial()
+        with self.assertRaises(ValueError):
+            measure(self.root, times, "bloody")
+        f = self.root / "console.log"
+        f.write_text(f.read_text().split("BLOODY_JAVA")[0])
+        row = measure(self.root, times, "bloody")
+        self.assertEqual(row["blood_concurrent"], 0)
+        self.assertEqual(sum(r[-1] for r in row["samples"]), len(row["ticks_ns"]))
+        with self.assertRaises(ValueError):
+            measure(self.root, times, "bloody", diagnostics=True)
+
+    def test_paired_change_is_computed_within_block(self):
+        data = []
+        for i, t in enumerate([1, 2, 4, 8, 16, 32], 1):
+            for mode in MODES:
+                # The two group medians are equal, but the median paired ratio
+                # is 1.25. Sorting by time instead of block would hide that.
+                value = 32 / t if mode == "bloody" else t
+                data.append(dict(block=i, jdk=8, minecraft="1.16.5", mode=mode,
+                                 metrics=dict(mean_mspt=value, sprint_tps=value)))
+        summary = compare(data[::-1])
+        self.assertEqual(summary["values"]["stock"]["mean_mspt"], 6)
+        self.assertEqual(summary["paired"]["stock"]["mean_mspt"]["median"], 25)
+        self.assertEqual(summary["paired"]["serial"]["mean_mspt"]["better"], 3)
+        self.assertEqual(summary["paired"]["stock"]["sprint_tps"]["better"], 3)
+        with self.assertRaises(ValueError):
+            compare(data[1:])
+
+    def test_reject_edited_data_and_wrong_order(self):
+        times = self.trial()
+        times.update(warm_start=300000000, warm_end=900000000, stopped=32000000000)
+        row = measure(self.root, times, "bloody", diagnostics=True)
+        row.update(sequence=1, jdk=8, minecraft="1.16.5", configuration="input",
+                   block=0, position=0, mode="bloody", java_version="1.8.0_514-BloodyJava-b01")
+        job = (0, 8, "1.16.5", 0, "bloody")
+        check_record(row, 1, job, "input", True)
+        with self.assertRaises(ValueError):
+            check_record(row, 2, job, "input", True)
+        with self.assertRaises(ValueError):
+            check_record(row, 1, job, "changed", True)
+        row["ticks_ns"][100] += 8000000
+        with self.assertRaises(ValueError):
+            check_record(row, 1, job, "input", True)
+
+    def test_bad_log_or_configuration(self):
+        for filename, line in [("console.log", "BJ_MEASURE_PASS"), ("console.log", "concurrent="),
+                               ("probe.tsv", "\tfalse\t4\ttrue\t")]:
+            times = self.trial()
+            target = self.root / filename
+            target.write_text(target.read_text().replace(line, "\ttrue\t4\tfalse\t"))
+            with self.assertRaises(ValueError):
+                measure(self.root, times, "bloody", diagnostics=True)
+        with self.assertRaises(ValueError):
+            measure(self.root, self.trial(), "stock")
+
+    def test_partial_and_paused_tick_records(self):
+        with self.assertRaises(ValueError):
+            measure(self.root, self.trial(stall=True), "bloody", diagnostics=True)
+        times = self.trial()
+        times["measure_start"] += 8 * 10**9
+        with self.assertRaises(ValueError):
+            measure(self.root, times, "bloody", diagnostics=True)
+
+    def test_sprint_result_requires_both_evidence_sources(self):
+        times = self.trial()
+        times.update(sprint_start=32 * 10**9, sprint_end=36 * 10**9)
+        with self.assertRaises(ValueError):
+            measure(self.root, times, "bloody", diagnostics=True)
+        with (self.root / "console.log").open("a") as out:
+            out.write("BJ_SPRINT_BEGIN\nBJ_SPRINT_PASS\nBJ_END\n")
+        with self.assertRaises(ValueError):
+            measure(self.root, times, "bloody", diagnostics=True)
+        with (self.root / "console.log").open("a") as out:
+            out.write("Sprint completed with 500 ticks per second, or 2.00 ms per tick\n")
+        self.assertEqual(measure(self.root, times, "bloody", diagnostics=True)["metrics"]["sprint_tps"], 500)
+
+
+if __name__ == "__main__":
+    unittest.main()

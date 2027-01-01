@@ -61,6 +61,10 @@ Set `BLOODY_JAVA_ROOT` to an alternate directory containing `jdk-8`, `jdk-11`, e
 
 The builds use **Serial GC with thread-local allocation buffers disabled** so materialized heap allocations reach Blood. Remove competing collector flags and `-XX:+UseTLAB` from existing launch profiles. Full collections stop application threads. Allocation-heavy or multithreaded workloads can be slower. This is an experimental runtime, with no TCK certification or performance guarantee.
 
+## Minecraft benchmark
+
+The [vanilla server benchmark](benchmarks/minecraft/) compares each JDK with the matching Temurin build and a second Temurin control using Serial GC without TLABs. It checks Blood activity separately so diagnostic counters stay off during timing. The guide covers the workload, all eight pairings, raw measurements and offline reporting.
+
 ## Observe and verify
 
 The [previous rebuild report](verification/blood-0.0.28/README.md) covers Blood 0.0.28. Run the checks below against a fresh 0.0.30 build.
