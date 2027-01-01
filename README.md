@@ -2,9 +2,9 @@
 
 Five complete OpenJDKs with a memory manager written in [Blood](https://github.com/anomalyco/blood). Existing Java classes and JARs run unchanged. The memory code is linked into each JDK, so launching its `bin/java` directly works too.
 
-**[Blood 0.0.28 verification](verification/blood-0.0.28/README.md)** · [Earlier 0.1.0 release with Blood 0.0.23](https://github.com/ENC4YP7ED/bloody-java/releases/tag/v0.1.0)
+**[Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30)** · [Earlier 0.0.28 verification](verification/blood-0.0.28/README.md) · [0.1.0 downloads with Blood 0.0.23](https://github.com/ENC4YP7ED/bloody-java/releases/tag/v0.1.0)
 
-This branch builds all five JDKs with Blood 0.0.28. The v0.1.0 downloads still contain Blood 0.0.23. To run the updated allocator, [build from source](#build-from-source) or use a kit built from this branch.
+The 0.2.0 source targets all five JDKs with Blood 0.0.30. The published 0.1.0 kit still contains Blood 0.0.23. To run the new code, [build from source](#build-from-source).
 
 This experimental build uses Serial GC with TLABs disabled. Try the demo before changing a launcher profile. No system Java setting needs to change.
 
@@ -20,11 +20,11 @@ The binaries target **Linux x86-64**. The build host runs Ubuntu 26.04 with glib
 
 ## Run
 
-Place the local Linux kit and its accompanying SHA256SUMS in an empty directory. Check for an OK result before extracting.
+For a locally packaged 0.2.0 kit, place the Linux archive and its accompanying SHA256SUMS in an empty directory. Check for an OK result before extracting.
 
 ```bash
 sha256sum --check --ignore-missing SHA256SUMS
-tar -xzf bloody-java-0.1.0-blood-0.0.28-linux-x86_64.tar.gz
+tar -xzf bloody-java-0.2.0-linux-x86_64.tar.gz
 cd bloody-java
 ```
 
@@ -63,7 +63,7 @@ The builds use **Serial GC with thread-local allocation buffers disabled** so ma
 
 ## Observe and verify
 
-The [local rebuild report](verification/blood-0.0.28/README.md) lists the measured allocations, heap resizing, native linkage and test results for each packaged JDK.
+The [previous rebuild report](verification/blood-0.0.28/README.md) covers Blood 0.0.28. Run the checks below against a fresh 0.0.30 build.
 
 `--stats` emits one `BLOODY_JAVA` line on normal VM exit. `--stats=all` adds per-library and launcher reports. The counters are off by default. For direct invocation, set `BLOODY_JAVA_STATS=1` and optionally `BLOODY_JAVA_COMPONENTS=1`. See the [implementation and counter guide](docs/memory.md) for units and interpretation.
 
@@ -91,7 +91,7 @@ On a host with enough virtual address space, `python3 tools/large-heap-test.py` 
 
 ## Build from source
 
-The build uses [pinned OpenJDK tags and revisions](versions.lock) and Blood 0.0.28. It requires a Linux x86-64 toolchain with Python 3.12+, GCC/G++, GNU make, binutils, Git, Bash, Autoconf, zip, unzip, CUPS headers including raster support, FreeType, fontconfig, ALSA and the X11 development headers. The [OpenJDK build guide](https://github.com/openjdk/jdk25u/blob/d748fac9683a445a8d76c40f132a83604df82efb/doc/building.md) covers the platform packages.
+The build uses [pinned OpenJDK tags and revisions](versions.lock) and Blood 0.0.30. It requires a Linux x86-64 toolchain with Python 3.12+, GCC/G++, GNU make, binutils, Git, Bash, Autoconf, zip, unzip, CUPS headers including raster support, FreeType, fontconfig, ALSA and the X11 development headers. The [OpenJDK build guide](https://github.com/openjdk/jdk25u/blob/d748fac9683a445a8d76c40f132a83604df82efb/doc/building.md) covers the platform packages.
 
 ```bash
 ./build --fetch-tools 21
@@ -100,7 +100,7 @@ The build uses [pinned OpenJDK tags and revisions](versions.lock) and Blood 0.0.
 
 Running `./build --fetch-tools` without selectors builds all five in sequence. Git retrieves the upstream source. The optional tool fetch uses curl for missing [size- and SHA-256-pinned toolchains](toolchains.lock) and the configured Ubuntu package repositories for missing CUPS headers. All downloads and extracted tools stay in private scratch space. There is no system package installation.
 
-To provide tools locally, set `BLOOD` to a Blood 0.0.28 executable, `BOOT_JDK_8`, `BOOT_JDK_11`, `BOOT_JDK_16`, `BOOT_JDK_21` or `BOOT_JDK_25` to the corresponding bootstrap JDK home, and `CUPS_ROOT` to the prefix containing `include/cups`. Omit `--fetch-tools`. The build still needs access to the pinned source repositories.
+To provide tools locally, set `BLOOD` to a Blood 0.0.30 executable, `BOOT_JDK_8`, `BOOT_JDK_11`, `BOOT_JDK_16`, `BOOT_JDK_21` or `BOOT_JDK_25` to the corresponding bootstrap JDK home, and `CUPS_ROOT` to the prefix containing `include/cups`. Omit `--fetch-tools`. The build still needs access to the pinned source repositories.
 
 Use `--work` for a scratch directory without spaces, `--jobs` for compile parallelism (default 2) and `--output` for a fresh image directory. Existing images are refused. Budget at least 18 GiB of free build space. On moon the build uses the mounted sdb data drive, requires 125 GiB free before starting and reserves 110 GiB while compiling. Elsewhere the defaults are `build-work` and `dist`. Each release uses a private checkout and is published only after relocation and verification.
 
@@ -111,6 +111,6 @@ To package a clean Git checkout, verify all five images together and give the pa
 python3 tools/bundle.py --direct --checks /path/to/checks.json --output /path/to/empty-directory
 ```
 
-The earlier [full source archive](https://github.com/ENC4YP7ED/bloody-java/releases/download/v0.1.0/bloody-java-0.1.0-full-source.tar) includes the five pinned OpenJDK repositories and the original 0.1.0 source. Use this checkout with those OpenJDK repositories for Blood 0.0.28. See [distribution and rebuilding](DISTRIBUTION.md) for the local-source build, modifications and license notices.
+The earlier [full source archive](https://github.com/ENC4YP7ED/bloody-java/releases/download/v0.1.0/bloody-java-0.1.0-full-source.tar) includes the five pinned OpenJDK repositories and the original 0.1.0 source. Use this checkout with those OpenJDK repositories for Blood 0.0.30. See [distribution and rebuilding](DISTRIBUTION.md) for the local-source build, modifications and license notices.
 
 Olivia
