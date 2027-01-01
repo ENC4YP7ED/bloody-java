@@ -84,6 +84,12 @@ main{padding:20px 14px 42px}.top{font-size:12px}.lead{font-size:14px}h1{margin-t
 .row strong,.change{font-size:13px}.row small,.row .values,.values span{font-size:12px}.cap{font-size:10px;letter-spacing:.25px}
 .caption,.heading{padding:14px}.caption{font-size:12px}.detail,.method{margin-top:32px}th,td{padding:12px 14px}
 }
+@media(max-width:610px){
+table{table-layout:fixed;font-size:clamp(12px,3.3vw,14px)}
+th,td{padding:10px clamp(2px,1vw,6px)}
+th{font-size:clamp(10px,2.7vw,11px);letter-spacing:0;white-space:normal}
+th:first-child{width:17%}th:last-child{width:23%}
+}
 @media(max-width:500px){#metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:365px){.num{display:none}.row,.labels{gap:5px;padding:10px 8px;grid-template-columns:66px minmax(12px,1fr) 54px 58px}.row .values,.values span{font-size:11px}.top span{margin:0 .15em}}
 @media(forced-colors:active){button{border:1px solid ButtonText}.bj,.ref{forced-color-adjust:none}button[aria-pressed=true]{outline:1px solid Highlight}}
@@ -136,6 +142,7 @@ main{padding:20px 14px 42px}.top{font-size:12px}.lead{font-size:14px}h1{margin-t
         <tbody id="block-rows"></tbody><tfoot id="median"></tfoot>
       </table>
     </div>
+    <p id="budget"></p>
   </section>
   <section class="method" id="method">
     <h2>How to read the results</h2>
@@ -159,7 +166,7 @@ const metrics = {
   rss_mib: ["Memory", "Resident memory", "MiB", 1, "Median process RSS over each measured interval, including heap and native memory."],
   startup_s: ["Startup", "Time to server ready", "seconds", 2, "Elapsed time from launching the process to the server's Done message."],
   cpu_s: ["CPU", "Process CPU time", "seconds", 2, "Sum of CPU time across JVM threads between the first and last measured polls."],
-  sprint_tps: ["Sprint", "Uncapped sprint", "TPS", 0, "Server-reported ticks per second. Only the two modern server versions support this test."]
+  sprint_tps: ["Sprint", "Uncapped sprint", "TPS", 1, "Server-reported ticks per second. Only the two modern server versions support this test."]
 };
 const byId = id => document.getElementById(id);
 let key = "mean_mspt", ref = "stock", choice = 0;
@@ -176,11 +183,17 @@ function element(tag, text, cls){
 function details(){
   const item=data.groups[choice], change=item.paired[ref][key];
   byId("selected").textContent=label(item);
-  byId("spread").textContent="Bloody Java "+(key==="sprint_tps"?"had higher throughput":"used less "+({rss_mib:"memory",cpu_s:"CPU time",startup_s:"startup time"}[key]||"tick time"))+" in "+change.better+" of 6 blocks. Paired changes ranged from "+percent(change.min)+" to "+percent(change.max)+". Values in "+metrics[key][2]+".";
+  byId("spread").textContent="Bloody Java "+(key==="sprint_tps"?"had higher throughput":"used less "+({rss_mib:"memory",cpu_s:"CPU time",startup_s:"startup time"}[key]||"tick time"))+" than "+baseline()+" in "+change.better+" of 6 blocks. Paired changes ranged from "+percent(change.min)+" to "+percent(change.max)+". Values in "+metrics[key][2]+".";
   byId("delta-label").textContent="Δ vs "+baseline();
   const body=byId("block-rows"), footer=byId("median");
   body.replaceChildren();footer.replaceChildren();
   const rows=data.rows.filter(r=>r.jdk===item.jdk && r.minecraft===item.minecraft);
+  const slow=rows.filter(r=>r.metrics.over_50ms);
+  byId("budget").textContent=slow.length ? slow.map(r=>{
+    const n=r.metrics.over_50ms;
+    return "In block "+r.block+", "+r.runtime+" had "+n+" sampled tick"+(n===1?"":"s")+
+      " over 50 ms. The longest took "+(r.longest_ns/1e6).toLocaleString("en-US",{maximumFractionDigits:2})+" ms.";
+  }).join(" ") : "No sampled tick exceeded 50 ms in these 18 launches.";
   for(let block=1;block<=7;block++){
     const tr=element("tr");
     tr.append(element("td",block===7?"Median":block));

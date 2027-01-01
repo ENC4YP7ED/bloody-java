@@ -232,6 +232,7 @@ class BenchmarkTests(unittest.TestCase):
         self.assertNotIn("/*RESULTS*/", dashboard(data, groups))
         self.assertIn("18 timed launches", markdown(data, groups))
         self.assertIn("0 exceeded the 50 ms budget", markdown(data, groups))
+        self.assertIn('"longest_ns":' + str(max(rows[0]["ticks_ns"])), dashboard(data, groups))
         slow = dict(rows[0], metrics=dict(rows[0]["metrics"], over_50ms=1),
                     ticks_ns=[75_250_000, *rows[0]["ticks_ns"][1:]])
         self.assertIn("| 1 | 75.25 |", markdown(dict(data, trials=[slow, *rows[1:]]), groups))

@@ -25,7 +25,8 @@ def dashboard(data, groups):
         "date": min(r["start_utc"] for r in data["trials"])[:10],
         "samples": sum(len(r["ticks_ns"]) for r in data["trials"]),
         "cpu": config["cpu"], "csv": trial_csv(data["trials"]),
-        "rows": [{k: r[k] for k in ("block", "jdk", "minecraft", "mode", "metrics")}
+        "rows": [dict(block=r["block"], jdk=r["jdk"], minecraft=r["minecraft"], mode=r["mode"],
+                      metrics=r["metrics"], longest_ns=max(r["ticks_ns"]), runtime=NAMES[r["mode"]])
                  for r in data["trials"]],
     }
     template = (HERE / "dashboard.html").read_text()
