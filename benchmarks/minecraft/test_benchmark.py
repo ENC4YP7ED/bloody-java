@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 from analysis import compare, check_record, validate, group, report_metrics, trial_csv
 from check_release import check_host, check_limits, check_repeats, repeats_needed
+from long_run import WINDOWS, check_windows, decode_window, host_delta, order
 from metrics import measure
 from report import dashboard, markdown
 from sensitivity import bounds, render, thermal_table
@@ -20,6 +21,14 @@ from workload import SEED, TICKS, STANDS, BLOCKS, WARMUP, SPRINT, write
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_long_run_uses_all_orders_and_counts_events(self):
+        self.assertEqual({order(case) for case in CASES}, set(itertools.permutations(MODES)))
+        first, last = {3: (100, 40)}, {3: (200, 70)}
+        self.assertEqual(host_delta((first, [2]), (last, [3])), dict(busy_pct=70, core_events=[1]))
+        self.assertIsNone(host_delta((first, None), (last, None))["core_events"])
+        with self.assertRaisesRegex(ValueError, "counter reset"):
+            host_delta((first, [2]), (last, [0]))
+
     def test_thermal_filter_omits_whole_round_once(self):
         trial = dict(jdk=25, minecraft="26.4.1", block=4)
         event = dict(possible_scored_phases=["measure"])
@@ -195,6 +204,33 @@ class BenchmarkTests(unittest.TestCase):
         self.assertEqual(row["metrics"]["tps"], 20.0)
         self.assertEqual(row["metrics"]["gc_count"], 12)
         self.assertEqual(row["blood_concurrent"], 123)
+
+    def test_long_run_uses_the_same_tick_and_counter_definitions(self):
+        times = self.trial()
+        scored = measure(self.root, times, "bloody", diagnostics=True)
+        polls = [list(map(int, line.split())) for line in (self.root / "probe.tsv").read_text().splitlines()[1:]]
+        windows = []
+        for i in range(WINDOWS):
+            offset = i * 30_050_000_000
+            shifted = [[t+offset, cpu+i*1200000000, gc+i*12, ms+i*24, *values]
+                       for t, cpu, gc, ms, *values in polls]
+            phase = dict(times, warm_start=300000000, warm_end=950000000, stopped=200000000000)
+            sample = decode_window(shifted, phase, times["measure_start"] + offset, times["measure_end"] + offset)
+            for name in ("ticks_ns", "metrics"):
+                self.assertEqual(scored[name], sample[name])
+            sample["linux"] = dict(seconds=28, observations=29, process_ticks=112, clock_ticks_per_second=100,
+                                   cores=0.04, thread_ticks={"Server thread": 110})
+            windows.append(sample)
+        row = dict(mode="stock", jdk=25, java_version="25.0.5.1+2-LTS", vendor="Eclipse Adoptium",
+                   cpus=4, serial=False, tlab=True, heap_bytes=2**31, windows=windows, collector="G1")
+        check_windows(row)
+        with self.assertRaisesRegex(ValueError, "Incomplete long run"):
+            check_windows(dict(row, windows=windows[:-1]))
+        with self.assertRaisesRegex(ValueError, "overlapped"):
+            check_windows(dict(row, windows=[windows[0]] * WINDOWS))
+        windows[2]["samples"][0][1] = 0
+        with self.assertRaises(ValueError):
+            check_windows(row)
 
     def test_final_high_water_can_be_lower_than_a_sample(self):
         row = dict(samples=[[0, 0, 0, 0, 3072, 3072], [1, 0, 0, 0, 1024, 2560]],
