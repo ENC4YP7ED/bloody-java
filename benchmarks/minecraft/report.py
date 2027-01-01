@@ -59,13 +59,23 @@ def markdown(data, groups):
     last = max(t["start_utc"] for t in runs)[:10]
     when = first if first == last else f"{first} through {last}"
     cpu = config["cpu"]
+    missed = [r for r in runs if r["metrics"]["over_50ms"]]
+    misses = sum(r["metrics"]["over_50ms"] for r in missed)
+    budget = f"Of {sum(ranges):,} sampled ticks, {misses:,} exceeded the 50 ms budget in {len(missed)} launches."
+    if missed:
+        budget += "\n\n" + table(
+            ["Run", "Java", "Server", "VM", "Ticks over 50 ms", "Max ms", "TPS"],
+            [[r["sequence"], r["jdk"], r["minecraft"], NAMES[r["mode"]], r["metrics"]["over_50ms"],
+              fmt(max(r["ticks_ns"]) / 1e6), fmt(r["metrics"]["tps"])] for r in missed], 4)
     tables = []
     for title, descriptions in [
         ("Tick latency and startup", [("startup_s", "Ready s", 2), ("populated_s", "Loaded s", 2),
                                       ("tps", "TPS", 2), ("mean_mspt", "Mean ms", 2),
                                       ("median_mspt", "Median ms", 2), ("p95_mspt", "p95 ms", 2),
                                       ("over_50ms", "Over 50 ms", 1)]),
-        ("Memory, CPU and collection", [("rss_mib", "RSS MiB", 1), ("peak_rss_mib", "High water MiB", 1),
+        ("Memory, CPU and collection", [("rss_mib", "RSS MiB", 1),
+                                       ("max_sampled_rss_mib", "Max sampled MiB", 1),
+                                       ("last_hwm_mib", "Final VmHWM MiB", 1),
                                        ("heap_mib", "Heap MiB", 1), ("cpu_s", "CPU s", 2),
                                        ("gc_count", "GC count", 1), ("gc_ms", "GC ms", 1)])]:
         rows = []
@@ -110,13 +120,17 @@ Matched uses the same Temurin executable as the default control, with Serial GC 
 
 {paired(groups, "mean_mspt", "serial")}
 {sprint}
+## Individual ticks over budget
+
+{budget}
+
 {tables[0]}
 
 Each cell is the median across six runs. Ready ends at the server's Done message. Loaded ends at the first successful saved entity count. TPS uses the interval between console markers, so small values over 20 reflect marker timing. The last column counts observed ticks above budget per run. Of {config["ticks"]} workload ticks per run, the probe captured {min(ranges)}–{max(ranges)} individual durations and {sum(ranges):,} in total. Partial polling intervals at the edges are excluded.
 
 {tables[1]}
 
-High water is the process RSS high-water mark by the last measured poll, including startup. Heap is used Java heap. CPU seconds sum all JVM threads. GC time is the change in the sum of the collector MXBean times, which can include overlapping work. It does not measure individual stop-the-world pauses.
+RSS is the median resident memory during measurement. Max sampled is the largest observed RSS within that window. Final VmHWM is Linux's last high-water reading, which includes startup and can fall below an earlier sample. Each column summarizes the six runs by its median. Heap is used Java heap. CPU seconds sum all JVM threads. GC time is the change in the sum of the collector MXBean times, which can include overlapping work. It does not measure individual stop-the-world pauses.
 
 ## Test conditions
 

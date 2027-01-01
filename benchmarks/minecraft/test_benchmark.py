@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from analysis import compare, check_record, validate, group, trial_csv
+from analysis import compare, check_record, validate, group, report_metrics, trial_csv
 from metrics import measure
 from report import dashboard, markdown
 from sensitivity import bounds, render
@@ -143,6 +143,12 @@ class BenchmarkTests(unittest.TestCase):
         self.assertEqual(row["metrics"]["gc_count"], 12)
         self.assertEqual(row["blood_concurrent"], 123)
 
+    def test_final_high_water_can_be_lower_than_a_sample(self):
+        row = dict(samples=[[0, 0, 0, 0, 3072, 3072], [1, 0, 0, 0, 1024, 2560]],
+                   metrics=dict(peak_rss_mib=2.5, rss_mib=2))
+        self.assertEqual(report_metrics(row), dict(last_hwm_mib=2.5, max_sampled_rss_mib=3, rss_mib=2))
+        self.assertEqual(row["metrics"], dict(peak_rss_mib=2.5, rss_mib=2))
+
     def test_counters_must_be_off_for_timing(self):
         times = self.trial()
         with self.assertRaises(ValueError):
@@ -225,6 +231,10 @@ class BenchmarkTests(unittest.TestCase):
         groups = group(data, cases)
         self.assertNotIn("/*RESULTS*/", dashboard(data, groups))
         self.assertIn("18 timed launches", markdown(data, groups))
+        self.assertIn("0 exceeded the 50 ms budget", markdown(data, groups))
+        slow = dict(rows[0], metrics=dict(rows[0]["metrics"], over_50ms=1),
+                    ticks_ns=[75_250_000, *rows[0]["ticks_ns"][1:]])
+        self.assertIn("| 1 | 75.25 |", markdown(dict(data, trials=[slow, *rows[1:]]), groups))
         self.assertEqual(len(list(csv.DictReader(trial_csv(rows).splitlines()))), 18)
         host = dict(primary_cpus=config["cpus"], configuration=key,
                     trials=[dict(sequence=r["sequence"], start_utc="fixture", sibling_busy_pct=12.5)

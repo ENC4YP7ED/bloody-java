@@ -112,11 +112,22 @@ def compare(rows):
             "values": results, "paired": paired}
 
 
+def report_metrics(row):
+    # The frozen probe stores the final VmHWM as peak_rss_mib. It can be
+    # smaller than a previous VmRSS reading. Keep the two quantities distinct.
+    metrics = dict(row["metrics"])
+    metrics["last_hwm_mib"] = metrics.pop("peak_rss_mib")
+    metrics["max_sampled_rss_mib"] = round(max(s[4] for s in row["samples"]) / 1024, 6)
+    return metrics
+
+
 def group(data, cases):
-    return [compare([r for r in data["trials"] if (r["jdk"], r["minecraft"]) == case]) for case in cases]
+    rows = [dict(r, metrics=report_metrics(r)) for r in data["trials"]]
+    return [compare([r for r in rows if (r["jdk"], r["minecraft"]) == case]) for case in cases]
 
 
 def trial_csv(rows):
+    rows = [dict(r, metrics=report_metrics(r)) for r in rows]
     fields = ["sequence", "block", "position", "jdk", "minecraft", "mode", "java_version", "vendor",
               "collector", "tlab", "serial", "start_utc", "preflight_busy_pct", "preflight_c", "busy_pct",
               "finish_c", "configuration"]

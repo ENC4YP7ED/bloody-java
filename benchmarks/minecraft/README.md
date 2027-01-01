@@ -69,6 +69,8 @@ By default, the runner waits until the selected CPUs average at most 20% busy ov
 - **Timing** uses Linux monotonic time and the JVM's nanosecond clock on this platform. Phase offsets are relative to process launch. The normal TPS estimate uses console markers and can slightly exceed 20 due to marker timing. The uncapped result comes from the game itself.
 - **Comparisons** use medians of six run-level metrics. Paired changes use the median of the six within-block percentage changes. The min–max range and direction count show variation across blocks. No inference about statistical significance is made.
 
+The raw field `peak_rss_mib` records the last Linux `VmHWM` reading, including startup. The CSV names it `last_hwm_mib` to distinguish it from `max_sampled_rss_mib`, the maximum of the measured `VmRSS` samples. The final high-water reading was sometimes slightly lower than a previous RSS sample on this host. The main comparison uses median RSS.
+
 This is a fixed, zero-player workload on a real dedicated server. It does not measure multiplayer capacity, network latency, mod or plugin behavior, first-time world generation or long-uptime stability.
 
 ## Optional CPU diagnostic
