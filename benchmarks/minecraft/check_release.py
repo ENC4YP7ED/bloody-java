@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from analysis import check_record, group, read, trial_csv, validate
+from long_report import check_runs, flat_csv, load_runs, long_markdown
 from metrics import require
 from report import dashboard, markdown
 from run import CASES, HERE, PROJECT, check_runtime, digest
@@ -160,7 +161,19 @@ def main():
     print(len(data["proofs"]), "proofs and", len(data["trials"]), "timed launches checked")
     check_interrupted(folder / "interrupted", data)
     end = check_repeats(load(folder / "repeat.json"), data)
-    check_cpu(load(folder / "thread-cpu.json"), data, end)
+    cpu = load(folder / "thread-cpu.json")
+    check_cpu(cpu, data, end)
+    extra = folder / "long"
+    rows = load_runs(extra / "samples.json")
+    require(check_runs(data, rows) == cases and rows[0]["start_utc"] > cpu[-1]["start_utc"],
+            "Long runs missing or out of sequence")
+    for row in rows:
+        check_limits(row, data["configuration"])
+        require(row["probe"] == cpu[0]["probe"] and row["sibling_cpus"] == host["sibling_cpus"],
+                "Different probe or CPU siblings")
+    same(extra / "README.md", long_markdown(rows, cases))
+    same(extra / "windows.csv", flat_csv(rows))
+    print(len(rows), "long runs checked")
 
 
 if __name__ == "__main__":

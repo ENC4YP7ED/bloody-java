@@ -11,6 +11,7 @@ from unittest.mock import patch
 from analysis import compare, check_record, validate, group, report_metrics, trial_csv
 from check_release import check_host, check_limits, check_repeats, repeats_needed
 from long_run import WINDOWS, check_windows, decode_window, host_delta, order
+from long_report import flat_csv, long_markdown
 from metrics import measure
 from report import dashboard, markdown
 from sensitivity import bounds, render, thermal_table
@@ -218,12 +219,19 @@ class BenchmarkTests(unittest.TestCase):
             sample = decode_window(shifted, phase, times["measure_start"] + offset, times["measure_end"] + offset)
             for name in ("ticks_ns", "metrics"):
                 self.assertEqual(scored[name], sample[name])
+            sample["host"] = dict(busy_pct=30, sibling_busy_pct=10, core_events=[0] * 4)
             sample["linux"] = dict(seconds=28, observations=29, process_ticks=112, clock_ticks_per_second=100,
                                    cores=0.04, thread_ticks={"Server thread": 110})
             windows.append(sample)
         row = dict(mode="stock", jdk=25, java_version="25.0.5.1+2-LTS", vendor="Eclipse Adoptium",
                    cpus=4, serial=False, tlab=True, heap_bytes=2**31, windows=windows, collector="G1")
         check_windows(row)
+        runs = [dict(row, mode=m, minecraft="26.4.1", start_utc="fixture") for m in MODES]
+        sheets = list(csv.DictReader(flat_csv(runs).splitlines()))
+        self.assertEqual(len(sheets), 3 * WINDOWS)
+        self.assertEqual(sheets[0]["leading_thread"], "Server thread")
+        self.assertEqual(sheets[-1]["core_events"], "0")
+        self.assertIn("10,800 sampled tick durations", long_markdown(runs, [(25, "26.4.1")]))
         with self.assertRaisesRegex(ValueError, "Incomplete long run"):
             check_windows(dict(row, windows=windows[:-1]))
         with self.assertRaisesRegex(ValueError, "overlapped"):

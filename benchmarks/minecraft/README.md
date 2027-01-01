@@ -95,3 +95,20 @@ python3 benchmarks/minecraft/thread_cpu.py --work "$WORK" --images "$PWD/dist" \
 The observer follows only its own child processes and matches both the JVM executable and the game directory. At roughly one-second intervals within the measured phase, it reads the Linux user and system CPU time counters for the process and each live thread. Divide the change in ticks by the system clock ticks per second and the elapsed seconds to obtain the average number of logical CPUs used. The Java probe checks the process total over a slightly longer window. An absolute disagreement above 0.4 CPUs fails the diagnostic.
 
 Thread totals use differences between adjacent observations of the same thread ID and start time. Names can be truncated and identical names are combined. Short-lived threads and the time just before a thread exits can be missed. Scheduling, compilation and the small difference between sampling windows can all affect these figures. Each completed launch writes one JSON file. Rerunning the same command after an interruption keeps completed diagnostics.
+
+## Consecutive windows in one process
+
+The [longer diagnostic](long_run.py) repeats the 600-tick task six times in a single JVM for each pairing and mode. It uses the same worlds, JVM options and probe as the main study. It warms up once for 200 ticks and reads per-thread CPU counters throughout the next three minutes. Each window must pass the same scoreboard checks. It omits the final sprint. The launch order varies by pairing. These windows share a JVM and are excluded from the six independent launches per mode above.
+
+Run this after the scored plan. Omitting `--cases` selects the two Java 25 pairings. The following command includes all eight pairings in the release order.
+
+```bash
+python3 benchmarks/minecraft/long_run.py --work "$WORK" --images "$PWD/dist" \
+  --eula "$EULA" --output "$WORK/long" --cases \
+  jdk-25-mc-1.16.5 jdk-25-mc-26.4.1 jdk-8-mc-1.16.5 jdk-11-mc-1.16.5 \
+  jdk-16-mc-1.16.5 jdk-21-mc-1.16.5 jdk-16-mc-1.17.1 jdk-21-mc-1.21.11
+python3 benchmarks/minecraft/long_report.py "$WORK/long" \
+  --baseline "$WORK/results" --output "$WORK/long-summary"
+```
+
+The [published measurements](../../verification/blood-0.0.30/long/) include an individual record for each process, the per-window summaries and a table of how process CPU use changed. Linux core throttle counters are read immediately before and after each window. They include any other jobs on those cores. The observer separately reports the load of sibling hardware threads.
