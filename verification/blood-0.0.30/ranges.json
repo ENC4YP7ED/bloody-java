@@ -1,0 +1,142 @@
+[
+  {
+    "version": 8,
+    "compressed_oops": true,
+    "libjvm_sha256": "5db1837717b29abb917835cef2d0525ff6e3e5a14855e97335d1cddf5547530a",
+    "map_calls_bytes": [
+      32,
+      7842684928
+    ],
+    "heap_bytes": {
+      "max": 6227755008,
+      "start": 32440320,
+      "end": 32571392
+    }
+  },
+  {
+    "version": 8,
+    "compressed_oops": false,
+    "libjvm_sha256": "5db1837717b29abb917835cef2d0525ff6e3e5a14855e97335d1cddf5547530a",
+    "map_calls_bytes": [
+      29,
+      6768418816
+    ],
+    "heap_bytes": {
+      "max": 6227755008,
+      "start": 32440320,
+      "end": 32571392
+    }
+  },
+  {
+    "version": 11,
+    "compressed_oops": true,
+    "libjvm_sha256": "2f6f1fa3655f1c47167964b25ca7ae707aba4c14b571187484624c938217fccd",
+    "map_calls_bytes": [
+      52,
+      7848562688
+    ],
+    "heap_bytes": {
+      "max": 6227755008,
+      "start": 32440320,
+      "end": 32571392
+    }
+  },
+  {
+    "version": 11,
+    "compressed_oops": false,
+    "libjvm_sha256": "2f6f1fa3655f1c47167964b25ca7ae707aba4c14b571187484624c938217fccd",
+    "map_calls_bytes": [
+      49,
+      6774558720
+    ],
+    "heap_bytes": {
+      "max": 6227755008,
+      "start": 32440320,
+      "end": 32571392
+    }
+  },
+  {
+    "version": 16,
+    "compressed_oops": true,
+    "libjvm_sha256": "e5aeb92c77e57b9fbf9eb51252d953c40e595a8030f08ea3976260ed5e331f47",
+    "map_calls_bytes": [
+      64,
+      7879540736
+    ],
+    "heap_bytes": {
+      "max": 6227755008,
+      "start": 32440320,
+      "end": 32571392
+    }
+  },
+  {
+    "version": 16,
+    "compressed_oops": false,
+    "libjvm_sha256": "e5aeb92c77e57b9fbf9eb51252d953c40e595a8030f08ea3976260ed5e331f47",
+    "map_calls_bytes": [
+      62,
+      7866892288
+    ],
+    "heap_bytes": {
+      "max": 6227755008,
+      "start": 32440320,
+      "end": 32571392
+    }
+  },
+  {
+    "version": 21,
+    "compressed_oops": true,
+    "libjvm_sha256": "b554bd630ba12a45bb846e9099501bcaf9fdf13ea64c2bb8382fcd684c26173c",
+    "map_calls_bytes": [
+      59,
+      7930830848
+    ],
+    "heap_bytes": {
+      "max": 6227755008,
+      "start": 32440320,
+      "end": 32571392
+    }
+  },
+  {
+    "version": 21,
+    "compressed_oops": false,
+    "libjvm_sha256": "b554bd630ba12a45bb846e9099501bcaf9fdf13ea64c2bb8382fcd684c26173c",
+    "map_calls_bytes": [
+      60,
+      9038131200
+    ],
+    "heap_bytes": {
+      "max": 6227755008,
+      "start": 32440320,
+      "end": 32571392
+    }
+  },
+  {
+    "version": 25,
+    "compressed_oops": true,
+    "libjvm_sha256": "316225d7d8eee5d5a27b085f78dc75c073f31ba4622557c05e202df3fad59590",
+    "map_calls_bytes": [
+      59,
+      7931719680
+    ],
+    "heap_bytes": {
+      "max": 6227755008,
+      "start": 32440320,
+      "end": 32571392
+    }
+  },
+  {
+    "version": 25,
+    "compressed_oops": false,
+    "libjvm_sha256": "316225d7d8eee5d5a27b085f78dc75c073f31ba4622557c05e202df3fad59590",
+    "map_calls_bytes": [
+      58,
+      7931658240
+    ],
+    "heap_bytes": {
+      "max": 6227755008,
+      "start": 32440320,
+      "end": 32571392
+    }
+  }
+]

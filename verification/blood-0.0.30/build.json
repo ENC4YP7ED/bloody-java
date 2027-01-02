@@ -1,0 +1,137 @@
+{
+  "revision": "fafc20093ea815e1dfe54af7ea0142086cb60d7a",
+  "files": {
+    "blood/package.blood": "abefb07c7b9b218a0707951b2735779bf83265b6cef4fbe9706e4a700e277946",
+    "blood/src/memory.blood": "e1ef0006a0e934f862f5e355de80dbf14a5baf2e761aeb3d021f231ba8a79fec",
+    "blood/src/native.blood": "1e6b3f64381f97b640d3008fc6aeb8aff0b4239a594f7416f6baf09fb6cafe64",
+    "blood/src/policy.blood": "d370b64d7842fd79d7a9bafb9f83b15019cde76b83a42d9133889783154ac94e",
+    "blood/src/regions.blood": "ddf72a3e5fc565402f00cd154677452a9a1cf58be1565ed8f04e1592c50f17f6",
+    "native/bloody.hpp": "441d3917c1bae2c2764b89c1fcf898fd893e96700a8ac0b694ef69fd94ac3aa6",
+    "native/host.cpp": "e8058b8ac8d74d6b8fa99825ff34df6aa10cff684d2ee7983596c9b69693f289",
+    "native/wrap.txt": "00d5d73a141c115ff4ae006d2e31e348e5338f83bd061d8c1318378304607bb3",
+    "toolchains.lock": "b925fd02d011aabf0b169c8d20a51d111447e1d5c0f29c31988790a93d827c38",
+    "tools/audit-source.py": "6e224f966933576559460bb51ca70aeb350e2235d6b041eb69bad79378c79617",
+    "tools/bootstrap.py": "2396422a075d83ad8e0381ff14f349f60b17c8f02ee36e1315a4d70920dae155",
+    "tools/check-native.sh": "dddedd0d8ae7f7f05594c25e31146877e4327375c661bc6172f9b782bd03ef5d",
+    "tools/configure.sh": "f33697d1f1cd6a64d2a685f73a5aac4dad790a475f139730b1b8c9bfeea22cb3",
+    "tools/edits.py": "31e08365091940eeb274a07244abc2ad6304e1b50d469915cb3ad1e5173a0987",
+    "tools/integrate.py": "00817e79616521b2829c070a590518e19ed59212939bcff2e3390cf780c151e2",
+    "tools/kernel.py": "64b45be94c517c6dff9ae39dbcc1577416f5378d2c252262295ff290d86a1dba",
+    "tools/native.sh": "fccb1d45fe43713eb6a27f34cf6a57c6d877164248cec0a6f63605660fd0f387",
+    "tools/publish.py": "0bdad0b744da3539bb23547f9ba6b9ccee558da48451e58a042a190a33c9d1ab",
+    "tools/regions.py": "c48804c6cd3ae76d991b15960e6d8c5974e8820f5f3ef098cee1afeadaac7c40",
+    "tools/verify.py": "401dc5f66edd03779ca59d18eca6773997863d584bbb2ecd5e6331e84a93e6cb",
+    "versions.lock": "aa18012cc80a610367d9a39fe09b10eb88878d60f34285cd7b0d466abe71ecc8"
+  },
+  "compiler": "blood 0.0.30 (#b47e811c, store vintage #0a10e4f8)",
+  "compiler_sha256": "40aa10632fa7fbcbbbd40fef9c830db6f9e4e7b67546ec5d76a7f82db5a077d4",
+  "compiler_archive_sha256": "634709a5df3dcea0b6922ad6d48c426cfe92987f1457c4a13e678ab4915cf1ab",
+  "native_counters": {
+    "serial": [
+      1,
+      8
+    ],
+    "concurrent": [
+      32768,
+      262144
+    ],
+    "miss": [
+      3,
+      3
+    ],
+    "reset": [
+      1,
+      0
+    ],
+    "survivor": [
+      1,
+      1
+    ],
+    "promote": [
+      2,
+      2
+    ],
+    "plan": [
+      1,
+      16
+    ],
+    "trace": [
+      1,
+      265
+    ],
+    "move": [
+      1,
+      32
+    ],
+    "clear": [
+      1,
+      24
+    ],
+    "pressure": [
+      4,
+      4
+    ],
+    "malloc": [
+      8,
+      21171
+    ],
+    "realloc": [
+      2,
+      268439552
+    ],
+    "free": [
+      7,
+      7
+    ],
+    "map": [
+      3,
+      8192
+    ],
+    "protect": [
+      1,
+      4096
+    ],
+    "unmap": [
+      2,
+      8192
+    ],
+    "advise": [
+      1,
+      4096
+    ],
+    "tenure": [
+      6,
+      13
+    ],
+    "young": [
+      8,
+      424
+    ],
+    "old": [
+      2121,
+      7619529244404699714
+    ],
+    "trim": [
+      1,
+      0
+    ],
+    "metadata": [
+      2,
+      192
+    ],
+    "code": [
+      2,
+      384
+    ],
+    "arena": [
+      2,
+      32
+    ]
+  },
+  "objects": {
+    "bloody.o": "8771179d26bcf9f4cb96ede9e3d7ec6022dde944bc7fac61eebd64d709ae9152",
+    "component.o": "54969da10d565a00cf8fd41a26c0023fdd45dd87979cb5a60e8304c0f60ea64f",
+    "kernel.o": "461e5920c705952188687d47b96560fce21aa2fdd585002f94b5a4d6e7d7c6b2",
+    "bloody_abi.h": "6a63c8b322e49e05061095154770040fc7ceb17eb5088a8fea5e66b3df5ab9d7"
+  }
+}

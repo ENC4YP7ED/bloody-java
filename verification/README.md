@@ -1,4 +1,14 @@
-# Bloody Java 0.1.0 verification
+# Bloody Java verification
+
+[0.2.0 runtime checks](blood-0.0.30/README.md) · [Minecraft server comparison](blood-0.0.30/minecraft/README.md) · [0.2.0 downloads](https://github.com/ENC4YP7ED/bloody-java/releases/tag/v0.2.0)
+
+| Build | Blood | Evidence |
+| --- | --- | --- |
+| 0.2.0 | 0.0.30 | [Five JDKs](blood-0.0.30/) and [144 timed server launches](blood-0.0.30/minecraft/) |
+| Intermediate build | 0.0.28 | [Rebuild checks](blood-0.0.28/) |
+| 0.1.0 | 0.0.23 | [Original release](https://github.com/ENC4YP7ED/bloody-java/releases/tag/v0.1.0) and [checksums](v0.1.0.sha256) |
+
+## Bloody Java 0.1.0 verification
 
 Tested on Linux x86-64 at 2026-12-30T01:22:47+00:00 with the sources at Git revision `3876965e0ce70158e5c3368a062c16aa467780e0`. The table shows the extra Blood reservations observed for 100,000 additional object-and-array pairs. The expected increase is 200,000. The measurements include process startup. The rightmost column is committed heap measured before, during and after a 64 MiB increase in the live set. It excludes native memory.
 

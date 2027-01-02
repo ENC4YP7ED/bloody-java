@@ -2,9 +2,9 @@
 
 Five complete OpenJDKs with a memory manager written in [Blood](https://github.com/anomalyco/blood). Existing Java classes and JARs run unchanged. The memory code is linked into each JDK, so launching its `bin/java` directly works too.
 
-**[Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30)** · [Earlier 0.0.28 verification](verification/blood-0.0.28/README.md) · [0.1.0 downloads with Blood 0.0.23](https://github.com/ENC4YP7ED/bloody-java/releases/tag/v0.1.0)
+**[Download 0.2.0 for Linux x86-64](https://github.com/ENC4YP7ED/bloody-java/releases/download/v0.2.0/bloody-java-0.2.0-linux-x86_64.tar.gz)** · [All release files](https://github.com/ENC4YP7ED/bloody-java/releases/tag/v0.2.0) · [Verification](verification/blood-0.0.30/) · [Minecraft results](verification/blood-0.0.30/minecraft/)
 
-The 0.2.0 source targets all five JDKs with Blood 0.0.30. The published 0.1.0 kit still contains Blood 0.0.23. To run the new code, [build from source](#build-from-source).
+Version 0.2.0 uses [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30). The [0.1.0 release](https://github.com/ENC4YP7ED/bloody-java/releases/tag/v0.1.0) used Blood 0.0.23. The [0.0.28 comparison build](verification/blood-0.0.28/) remains available as a historical test record.
 
 This experimental build uses Serial GC with TLABs disabled. Try the demo before changing a launcher profile. No system Java setting needs to change.
 
@@ -20,7 +20,7 @@ The binaries target **Linux x86-64**. The build host runs Ubuntu 26.04 with glib
 
 ## Run
 
-For a locally packaged 0.2.0 kit, place the Linux archive and its accompanying SHA256SUMS in an empty directory. Check for an OK result before extracting.
+Place the [Linux kit](https://github.com/ENC4YP7ED/bloody-java/releases/download/v0.2.0/bloody-java-0.2.0-linux-x86_64.tar.gz) and [SHA256SUMS](https://github.com/ENC4YP7ED/bloody-java/releases/download/v0.2.0/SHA256SUMS) in an empty directory. Check for an OK result before extracting.
 
 ```bash
 sha256sum --check --ignore-missing SHA256SUMS
@@ -63,11 +63,46 @@ The builds use **Serial GC with thread-local allocation buffers disabled** so ma
 
 ## Minecraft benchmark
 
-The [vanilla server benchmark](benchmarks/minecraft/) compares each JDK with the matching Temurin build and a second Temurin control using Serial GC without TLABs. It checks Blood activity separately so diagnostic counters stay off during timing. The guide covers the workload, all eight pairings, raw measurements and offline reporting.
+**Stock Temurin used less time per tick in all eight comparisons.** Bloody Java used 30.8% to 52.2% less resident memory in the paired results. When Temurin also used Serial GC with thread-local allocation buffers disabled, Bloody Java's memory difference ranged from 0.6% lower to 3.1% higher. Most of the memory saving was reproducible with JVM flags alone.
+
+The [full results](verification/blood-0.0.30/minecraft/) include a matched Temurin control using Serial GC without TLABs, p95 latency, startup, CPU time, memory, GC activity and uncapped sprints. There were 144 timed launches across eight pairings, plus eight separate allocator checks. [Download the interactive report](https://github.com/ENC4YP7ED/bloody-java/releases/download/v0.2.0/bloody-java-0.2.0-minecraft.html) and open it locally, or [reproduce the workload](benchmarks/minecraft/).
+
+| Java | Minecraft | Stock ms | Bloody ms | Tick Δ | Stock MiB | Bloody MiB |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 8 | 1.16.5 | 1.50 | 6.50 | +333.8% | 1073 | 728 |
+| 11 | 1.16.5 | 1.68 | 6.47 | +295.1% | 1428 | 707 |
+| 16 | 1.16.5 | 1.66 | 5.00 | +211.2% | 1465 | 699 |
+| 21 | 1.16.5 | 1.53 | 4.14 | +167.3% | 1396 | 702 |
+| 25 | 1.16.5 | 1.52 | 4.04 | +176.5% | 1361 | 722 |
+| 16 | 1.17.1 | 2.73 | 11.63 | +325.6% | 1971 | 1168 |
+| 21 | 1.21.11 | 1.89 | 4.56 | +144.1% | 939 | 649 |
+| 25 | 26.4.1 | 1.76 | 4.32 | +141.9% | 1035 | 707 |
+
+Stock uses Temurin defaults. Times are median run averages in milliseconds per tick. The delta is the median of six paired changes. Memory is median process RSS. All modes ran on the same host with the same four CPUs, 1–2 GiB heap and restored world per server version. The workload used 128 armor stands and 1,024 block changes per tick. No players joined.
+
+Against matched Temurin, Bloody Java used 3.0% to 20.1% less time per tick in the six comparisons on 1.16.5 and 1.17.1. It took 4.1% longer on 1.21.11 and 15.7% longer on 26.4.1. These paired medians include any differences in the JDK builds. Some individual runs went the other way.
+
+**Use stock Temurin for the fastest ticks in this workload.** On Java 25 with 26.4.1, all three runtimes reached a median of 20 TPS with the cap in place. A separate 2,000-tick sprint measured throughput without that cap.
+
+| Java 25 on Minecraft 26.4.1 | Normal TPS | ms per tick | RSS in MiB | Uncapped TPS |
+| --- | ---: | ---: | ---: | ---: |
+| Temurin defaults | 20.0 | 1.76 | 1035 | 819.0 |
+| Temurin with Serial GC, TLABs disabled | 20.0 | 3.62 | 698 | 309.5 |
+| Bloody Java | 20.0 | 4.32 | 707 | 249.5 |
+
+On 26.4.1, Bloody Java used 0.9% more memory and delivered 16.4% fewer uncapped ticks per second than matched Temurin in the paired comparison.
+
+The machine was shared. Four measured intervals may have overlapped thermal throttling. No sprint did. One Temurin tick took 6.73 seconds and one Bloody Java tick took 75 ms. Both launches remain in the results. A separate repeat of the two three-runtime blocks found no ticks over 50 ms among 3,572 samples. Leaving out any one round preserves the direction of the stock comparisons for tick time, memory and sprint throughput.
+
+The [three-minute follow-up](verification/blood-0.0.30/long/) used one fresh process per mode and pairing. On Minecraft 1.16.5 all five Bloody Java runs averaged more than three logical CPUs in the first 30 seconds. In the last ten seconds, Java 8, 21 and 25 used less than 0.1 each. Java 11 and 16 still used more than three. The short trials capture early server activity and cannot predict long-term CPU use.
+
+[Host conditions](verification/blood-0.0.30/) · [Round sensitivity](verification/blood-0.0.30/sensitivity.md) · [Outliers and repeats](verification/blood-0.0.30/repeat.md) · [CPU diagnostic](verification/blood-0.0.30/thread-cpu.md)
 
 ## Observe and verify
 
-The [previous rebuild report](verification/blood-0.0.28/README.md) covers Blood 0.0.28. Run the checks below against a fresh 0.0.30 build.
+Run `python3 benchmarks/minecraft/check_release.py` from the 0.2.0 checkout or extracted kit to verify the server data and regenerate the reports in memory. It needs no server download.
+
+The [0.2.0 verification report](verification/blood-0.0.30/) links the measurements to the five VM and image hashes.
 
 `--stats` emits one `BLOODY_JAVA` line on normal VM exit. `--stats=all` adds per-library and launcher reports. The counters are off by default. For direct invocation, set `BLOODY_JAVA_STATS=1` and optionally `BLOODY_JAVA_COMPONENTS=1`. See the [implementation and counter guide](docs/memory.md) for units and interpretation.
 
@@ -115,6 +150,6 @@ To package a clean Git checkout, verify all five images together and give the pa
 python3 tools/bundle.py --direct --checks /path/to/checks.json --output /path/to/empty-directory
 ```
 
-The earlier [full source archive](https://github.com/ENC4YP7ED/bloody-java/releases/download/v0.1.0/bloody-java-0.1.0-full-source.tar) includes the five pinned OpenJDK repositories and the original 0.1.0 source. Use this checkout with those OpenJDK repositories for Blood 0.0.30. See [distribution and rebuilding](DISTRIBUTION.md) for the local-source build, modifications and license notices.
+The [full source archive](https://github.com/ENC4YP7ED/bloody-java/releases/download/v0.2.0/bloody-java-0.2.0-full-source.tar) includes the five pinned OpenJDK repositories and the 0.2.0 source. See [distribution and rebuilding](DISTRIBUTION.md) for a local-source build, modifications and license notices.
 
 Olivia
