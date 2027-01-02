@@ -6,6 +6,7 @@ import runpy
 import signal
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 import unittest
@@ -15,6 +16,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import bootstrap
+import bundle
 import publish
 import guard
 import verify
@@ -24,6 +26,17 @@ from integrate import PINS
 
 
 class BuildSafety(unittest.TestCase):
+    def test_release_file_modes_are_independent_of_checkout_permissions(self):
+        for kind, original, expected in (
+                (tarfile.REGTYPE, 0o600, 0o644), (tarfile.REGTYPE, 0o664, 0o644),
+                (tarfile.REGTYPE, 0o700, 0o755), (tarfile.REGTYPE, 0o444, 0o444),
+                (tarfile.LNKTYPE, 0o775, 0o755), (tarfile.DIRTYPE, 0o700, 0o755),
+                (tarfile.SYMTYPE, 0o777, 0o777)):
+            with self.subTest(kind=kind, original=oct(original)):
+                entry = tarfile.TarInfo("bloody-java/test")
+                entry.type, entry.mode = kind, original
+                self.assertEqual(bundle.metadata(entry).mode, expected)
+
     def test_build_keeps_other_installs(self):
         expose = runpy.run_path(str(ROOT / "build"))["expose_output"]
         with tempfile.TemporaryDirectory() as tmp:

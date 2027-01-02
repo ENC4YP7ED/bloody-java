@@ -28,6 +28,12 @@ def run(*args, **kwargs):
 def metadata(info):
     info.uid = info.gid = 0
     info.uname = info.gname = ""
+    # A private checkout can have a restrictive umask. Distribute readable
+    # files and runnable launchers, retaining read-only files in the JDKs.
+    if info.isdir():
+        info.mode = 0o755
+    elif info.isfile() or info.islnk():
+        info.mode = 0o444 | (info.mode & 0o200) | (0o111 if info.mode & 0o100 else 0)
     return info
 
 
