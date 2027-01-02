@@ -133,7 +133,7 @@ def long_markdown(rows, cases):
 
 This follow-up checks whether work shortly after startup persists. The [main comparison](../minecraft/) uses fresh processes. Here each combination runs **once** for six consecutive windows of 600 ticks after a single 200-tick warmup. Each window must pass the same scoreboard checks. The process, world and heap stay live between windows. No uncapped sprint runs here.
 
-The {len(rows)} launches produced {len(rows) * WINDOWS} windows and {durations:,} sampled tick durations, with {over:,} samples above 50 ms. The windows are correlated observations of one process. They do not enter the six-round benchmark. The [CSV](windows.csv) contains each window, CPU load and the highest-usage thread group. The [raw observations](samples.json) include tick durations, process and thread counters, and thermal readings.
+The {len(rows)} launches produced {len(rows) * WINDOWS} windows and {durations:,} sampled tick durations. Of those, {over:,} exceeded 50 ms. The windows are correlated observations of one process. They do not enter the six-round benchmark. The [CSV](windows.csv) contains each window, CPU load and the highest-usage thread group. The [raw observations](samples.json) include tick durations, process and thread counters, and thermal readings.
 
 ## Tick time and resident memory
 
