@@ -4,7 +4,7 @@
 
 | Build | Blood | Evidence |
 | --- | --- | --- |
-| 0.2.0 | 0.0.30 | [Five JDKs](blood-0.0.30/) and [144 timed server launches](blood-0.0.30/minecraft/) |
+| 0.2.0 | 0.0.30 | [Five JDKs](blood-0.0.30/) · [144 timed server launches](blood-0.0.30/minecraft/) · [Checksums](v0.2.0.sha256) |
 | Intermediate build | 0.0.28 | [Rebuild checks](blood-0.0.28/) |
 | 0.1.0 | 0.0.23 | [Original release](https://github.com/ENC4YP7ED/bloody-java/releases/tag/v0.1.0) and [checksums](v0.1.0.sha256) |
 
