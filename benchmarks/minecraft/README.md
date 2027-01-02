@@ -112,3 +112,10 @@ python3 benchmarks/minecraft/long_report.py "$WORK/long" \
 ```
 
 The [published measurements](../../verification/blood-0.0.30/long/) include an individual record for each process, the per-window summaries and a table of how process CPU use changed. Linux core throttle counters are read immediately before and after each window. They include any other jobs on those cores. The observer separately reports the load of sibling hardware threads.
+
+To generate one offline dashboard with both experiments, supply the matching long runs for every case in the scored plan. Keep the two CSV files separate. The main export has one row per fresh JVM. The time series export contains one row per window and six rows per long-running JVM.
+
+```bash
+python3 benchmarks/minecraft/report.py "$WORK/results" --long "$WORK/long" \
+  --output "$WORK/combined"
+```

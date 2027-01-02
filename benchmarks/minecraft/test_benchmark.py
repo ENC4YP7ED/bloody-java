@@ -11,7 +11,7 @@ from unittest.mock import patch
 from analysis import compare, check_record, validate, group, report_metrics, trial_csv
 from check_release import check_host, check_limits, check_repeats, repeats_needed
 from long_run import WINDOWS, check_windows, decode_window, host_delta, order
-from long_report import flat_csv, long_markdown
+from long_report import flat_csv, long_markdown, tail_metrics, visual
 from metrics import measure
 from report import dashboard, markdown
 from sensitivity import bounds, render, thermal_table
@@ -231,7 +231,13 @@ class BenchmarkTests(unittest.TestCase):
         self.assertEqual(len(sheets), 3 * WINDOWS)
         self.assertEqual(sheets[0]["leading_thread"], "Server thread")
         self.assertEqual(sheets[-1]["core_events"], "0")
+        tail = tail_metrics(windows[-1])
+        self.assertEqual(tail["last_10s_ticks"], 200)
+        self.assertEqual(tail["last_10s_cpu"], 0.04)
+        self.assertEqual(tail["last_10s_mspt"], round(sum(scored["ticks_ns"][-200:]) / 2e8, 6))
         self.assertIn("10,800 sampled tick durations", long_markdown(runs, [(25, "26.4.1")]))
+        self.assertEqual(len(visual(runs)["runs"][0]["windows"]), WINDOWS)
+        self.assertEqual(visual(runs)["csv"], flat_csv(runs))
         with self.assertRaisesRegex(ValueError, "Incomplete long run"):
             check_windows(dict(row, windows=windows[:-1]))
         with self.assertRaisesRegex(ValueError, "overlapped"):

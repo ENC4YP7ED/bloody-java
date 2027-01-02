@@ -18,7 +18,7 @@ def pct(x):
     return "0.0%" if abs(x) < 0.05 else f"{x:+.1f}%"
 
 
-def dashboard(data, groups):
+def dashboard(data, groups, long_data=None):
     config = data["configuration"]
     compact = {
         "groups": groups, "trials": len(data["trials"]), "proofs": len(data["proofs"]),
@@ -29,6 +29,8 @@ def dashboard(data, groups):
                       metrics=r["metrics"], longest_ns=max(r["ticks_ns"]), runtime=NAMES[r["mode"]])
                  for r in data["trials"]],
     }
+    if long_data is not None:
+        compact["long"] = long_data
     template = (HERE / "dashboard.html").read_text()
     require(template.count("/*RESULTS*/") == 1, "Invalid report template")
     encoded = json.dumps(compact, separators=(",", ":"), allow_nan=False).replace("<", "\\u003c")
@@ -145,11 +147,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path, help="Results directory or published samples.json")
     parser.add_argument("--checks", type=Path, help="Cross-check each Bloody VM against ./check --report")
+    parser.add_argument("--long", type=Path, help="Include the separate six-window diagnostic in the HTML")
     parser.add_argument("--output", type=Path, help="Write all reports to a new directory")
     args = parser.parse_args()
     data = read(args.input)
     cases = validate(data, args.checks)
     groups = group(data, cases)
+    long_data = None
+    if args.long:
+        from long_report import check_runs, load_runs, visual
+        rows = load_runs(args.long)
+        require(check_runs(data, rows) == cases, "Need long runs for each pairing")
+        long_data = visual(rows)
     print(f"Verified {len(data['proofs'])} proofs and {len(data['trials'])} trials")
     if args.output is None:
         print(paired(groups, "mean_mspt", "stock"))
@@ -162,7 +171,7 @@ def main():
         (dest / "README.md").write_text(markdown(data, groups))
         (dest / "samples.json").write_text(json.dumps(data, sort_keys=True, separators=(",", ":")) + "\n")
         (dest / "trials.csv").write_text(trial_csv(data["trials"]))
-        (dest / "benchmark.html").write_text(dashboard(data, groups))
+        (dest / "benchmark.html").write_text(dashboard(data, groups, long_data))
         dest.rename(target)
 
 

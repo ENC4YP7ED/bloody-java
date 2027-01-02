@@ -51,6 +51,22 @@ def check_runs(data, rows):
     return [c for c in CASES if c in seen]
 
 
+def tail_metrics(window):
+    """Keep only whole polling intervals in the last ten seconds of this window."""
+    phase = window["phase_ns"]
+    cutoff = phase["measure_end"] - phase["measure_start"] - 10_000_000_000
+    polls = window["samples"]
+    start = next(i for i, p in enumerate(polls) if p[0] >= cutoff)
+    first, last = polls[start], polls[-1]
+    dt = last[0] - first[0]
+    # Each poll's count belongs to the interval *ending* at that poll.
+    skip = sum(p[-1] for p in polls[:start+1])
+    ticks = window["ticks_ns"][skip:]
+    require(7e9 <= dt <= 10e9 and ticks, "Incomplete final interval")
+    return dict(last_10s_cpu=round((last[1] - first[1]) / dt, 4), last_10s_ticks=len(ticks),
+                last_10s_mspt=round(sum(ticks) / len(ticks) / 1e6, 6), last_10s_coverage_s=dt / 1e9)
+
+
 def flat_csv(rows):
     output = io.StringIO()
     writer = None
@@ -65,7 +81,7 @@ def flat_csv(rows):
                 linux_cores=usage["cores"], leading_thread=top,
                 thread_share_pct=round(100 * usage["thread_ticks"][top] / usage["process_ticks"], 2),
                 busy_pct=host["busy_pct"], sibling_busy_pct=host["sibling_busy_pct"],
-                core_events=None if counts is None else sum(counts), **report_metrics(window))
+                core_events=None if counts is None else sum(counts), **tail_metrics(window), **report_metrics(window))
             if writer is None:
                 writer = csv.DictWriter(output, list(record), lineterminator="\n")
                 writer.writeheader()
@@ -73,8 +89,22 @@ def flat_csv(rows):
     return output.getvalue()
 
 
+def visual(rows):
+    records = []
+    for row in rows:
+        record = {k: row[k] for k in ("jdk", "minecraft", "mode")}
+        record["tail"] = tail_metrics(row["windows"][-1])
+        record["windows"] = [
+            dict(mean_mspt=w["metrics"]["mean_mspt"], p95_mspt=w["metrics"]["p95_mspt"],
+                 rss_mib=w["metrics"]["rss_mib"], cores=w["linux"]["cores"], **w["host"])
+            for w in row["windows"]
+        ]
+        records.append(record)
+    return {"runs": records, "csv": flat_csv(rows)}
+
+
 def long_markdown(rows, cases):
-    scores, load = [], []
+    scores, load, tails, siblings = [], [], [], []
     durations = over = 0
     for jdk, server in cases:
         for mode in MODES:
@@ -89,9 +119,16 @@ def long_markdown(rows, cases):
             scores.append([*name, f'{first["mean_mspt"]:.2f}', f'{late["mean_mspt"]:.2f}',
                            f'{late["p95_mspt"]:.2f}', f'{first["rss_mib"]:.0f}', f'{late["rss_mib"]:.0f}'])
             load.append([*name, *(f'{w["linux"]["cores"]:.2f}' for w in windows)])
+            siblings.append([*name, *[f'{w["host"]["sibling_busy_pct"]:.1f}%'
+                             if w["host"]["sibling_busy_pct"] is not None else "—" for w in windows]])
+            tail = tail_metrics(windows[-1])
+            tails.append([*name, f'{tail["last_10s_cpu"]:.2f}', f'{tail["last_10s_mspt"]:.2f}',
+                          tail["last_10s_ticks"], f'{tail["last_10s_coverage_s"]:.2f}'])
     timing = table(["Java", "Server", "VM", "First ms", "Late ms", "Late p95 ms", "First MiB", "Late MiB"],
                    scores, left=3)
     cpu = table(["Java", "Server", "VM", *[str(n) for n in range(1, WINDOWS + 1)]], load, left=3)
+    sharing = table(["Java", "Server", "VM", *[str(n) for n in range(1, WINDOWS + 1)]], siblings, left=3)
+    last = table(["Java", "Server", "VM", "CPUs", "Mean ms", "Ticks", "Coverage s"], tails, left=3)
     return f"""# Three minutes in one server process
 
 This follow-up checks whether work shortly after startup persists. The [main comparison](../minecraft/) uses fresh processes. Here each combination runs **once** for six consecutive windows of 600 ticks after a single 200-tick warmup. Each window must pass the same scoreboard checks. The process, world and heap stay live between windows. No uncapped sprint runs here.
@@ -107,6 +144,20 @@ First is the first 30-second window. Late is the median across windows four to s
 ## Average logical CPUs used in each window
 
 {cpu}
+
+## Host activity in each window
+
+These are busy percentages for the sibling hardware threads on the physical cores used by the server. Other activity can change tick times even when the JVM uses little CPU. Compare the load before interpreting a change in timing. A dash means there were no sibling threads to measure.
+
+{sharing}
+
+## Final ten seconds
+
+A 30-second average can hide a load change near the end. This shorter view uses only complete polling intervals within the last ten seconds of window six. It uses the JVM process CPU counter and individual tick samples between those polls. These are brief observations. A low value alone cannot establish that startup work is finished.
+
+{last}
+
+## Measurement details
 
 The [runner](../../../benchmarks/minecraft/long_run.py) uses the same server archives, restored snapshots, JVMs, probe, heap limits and affinity as the main study. It rotates launch order across pairings. Linux process CPU time divided by wall time gives the values above. Each window also records process CPU time from the JVM over a slightly longer polling interval. The results must agree within 0.4 logical CPUs.
 

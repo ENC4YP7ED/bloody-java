@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from analysis import check_record, group, read, trial_csv, validate
-from long_report import check_runs, flat_csv, load_runs, long_markdown
+from long_report import check_runs, flat_csv, load_runs, long_markdown, visual
 from metrics import require
 from report import dashboard, markdown
 from run import CASES, HERE, PROJECT, check_runtime, digest
@@ -156,7 +156,6 @@ def main():
     groups = group(data, cases)
     same(mc / "README.md", markdown(data, groups))
     same(mc / "trials.csv", trial_csv(data["trials"]))
-    same(mc / "benchmark.html", dashboard(data, groups))
     same(folder / "sensitivity.md", render(data, cases, host) + "\n")
     print(len(data["proofs"]), "proofs and", len(data["trials"]), "timed launches checked")
     check_interrupted(folder / "interrupted", data)
@@ -173,6 +172,7 @@ def main():
                 "Different probe or CPU siblings")
     same(extra / "README.md", long_markdown(rows, cases))
     same(extra / "windows.csv", flat_csv(rows))
+    same(mc / "benchmark.html", dashboard(data, groups, visual(rows)))
     print(len(rows), "long runs checked")
 
 
