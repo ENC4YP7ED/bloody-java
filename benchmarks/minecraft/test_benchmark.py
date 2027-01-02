@@ -333,8 +333,16 @@ class BenchmarkTests(unittest.TestCase):
         self.assertEqual(validate(data, checks), cases)
         groups = group(data, cases)
         self.assertNotIn("/*RESULTS*/", dashboard(data, groups))
-        self.assertIn("18 timed launches", markdown(data, groups))
-        self.assertIn("0 exceeded the 50 ms budget", markdown(data, groups))
+        summary = markdown(data, groups)
+        self.assertIn("18 timed launches", summary)
+        self.assertIn("0 exceeded the 50 ms budget", summary)
+        # Give each comparison a distinct RSS so repeating the stock table cannot pass.
+        memory_rows = [dict(row, metrics=dict(row["metrics"], rss_mib={
+            "stock": 768, "serial": 512, "bloody": 384}[row["mode"]])) for row in rows]
+        fixture = dict(data, trials=memory_rows)
+        matched = markdown(fixture, group(fixture, cases)).split("## Matching the GC", 1)[1]
+        self.assertIn("| 8 | 1.16.5 | 512.00 | 384.00 | -25.0% | -25.0% to -25.0% | 6/6 |", matched)
+        self.assertNotIn("| 8 | 1.16.5 | 768.00 | 384.00 |", matched)
         self.assertIn('"longest_ns":' + str(max(rows[0]["ticks_ns"])), dashboard(data, groups))
         slow = dict(rows[0], metrics=dict(rows[0]["metrics"], over_50ms=1),
                     ticks_ns=[75_250_000, *rows[0]["ticks_ns"][1:]])

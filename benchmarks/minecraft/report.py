@@ -119,9 +119,13 @@ Lower means less resident process memory. Each run contributes its median RSS du
 
 ## Matching the GC and allocation settings
 
-Matched uses the same Temurin executable as the default control, with Serial GC and TLABs disabled. Values below are average milliseconds per tick. This comparison still includes differences in compiled code and build configuration.
+Matched uses the same Temurin executable as the default control, with Serial GC enabled and TLABs disabled. Values below are average milliseconds per tick. This comparison still includes differences in compiled code and build configuration.
 
 {paired(groups, "mean_mspt", "serial")}
+
+With those JVM options held constant, the table below compares median process RSS in MiB. Lower values mean less resident memory.
+
+{paired(groups, "rss_mib", "serial")}
 {sprint}
 ## Individual ticks over budget
 

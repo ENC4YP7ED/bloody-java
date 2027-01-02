@@ -193,7 +193,7 @@ th:first-child{width:17%}th:last-child{width:23%}
     <span class="eyebrow">The workload</span>
     <p>Each launch restores the same world for that server version. Vanilla commands rotate 128 armor stands and change 1,024 blocks every tick. A 200-tick warmup precedes 600 timed ticks at a target of 20 TPS. The two newer servers also run a separate 2,000-tick sprint without the normal speed cap. No players joined.</p>
     <span class="eyebrow">The three runtimes</span>
-    <p>Temurin uses the stock collector and allocation settings. Matched uses the same Temurin build with Serial GC and thread-local allocation buffers disabled. Bloody Java uses those settings with Blood 0.0.30. The builds also differ in how the JVM was compiled. Each server and JDK pairing has a separate proof run with Blood counters enabled. Timed runs leave them off.</p>
+    <p>Temurin uses the stock collector and allocation settings. Matched uses the same Temurin build with Serial GC enabled and thread-local allocation buffers disabled. Bloody Java uses those settings with Blood 0.0.30. The builds also differ in how the JVM was compiled. Each server and JDK pairing has a separate proof run with Blood counters enabled. Timed runs leave them off.</p>
     <span class="eyebrow">The comparison</span>
     <p>Each block includes all three runtimes. Their launch order changes across the six blocks. The bars show the median of each runtime's six measurements, from zero to the highest displayed median. The paired change is the median of six individual changes, each calculated as (Bloody ÷ baseline − 1) × 100. It can differ from the ratio of the two bars. The range shows observed variation.</p>
     <span class="eyebrow">Environment</span>
@@ -332,7 +332,7 @@ function render(){
   byId("ref-name").textContent=baseline();
   byId("metric-title").textContent=spec[1];
   byId("unit").textContent=spec[2];
-  byId("explain").textContent=(key==="sprint_tps"?"Higher":"Lower")+" is better. "+spec[4]+(ref==="serial"?" Matched uses Temurin with Serial GC and TLABs disabled.":"");
+  byId("explain").textContent=(key==="sprint_tps"?"Higher":"Lower")+" is better. "+spec[4]+(ref==="serial"?" Matched uses Temurin with Serial GC enabled and TLABs disabled.":"");
   const list=byId("rows");
   list.replaceChildren();
   for(const [g,i] of view){

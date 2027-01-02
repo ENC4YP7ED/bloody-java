@@ -137,7 +137,7 @@ The {len(rows)} launches produced {len(rows) * WINDOWS} windows and {durations:,
 
 ## Tick time and resident memory
 
-First is the first 30-second window. Late is the median across windows four to six, about 90 to 180 seconds after warmup. Tick time is the mean in each window and p95 is its 95th percentile. Memory is process RSS. Matched is the same Temurin executable with Serial GC and thread-local allocation buffers disabled.
+First is the first 30-second window. Late is the median across windows four to six, about 90 to 180 seconds after warmup. Tick time is the mean in each window and p95 is its 95th percentile. Memory is process RSS. Matched is the same Temurin executable with Serial GC enabled and thread-local allocation buffers disabled.
 
 {timing}
 
